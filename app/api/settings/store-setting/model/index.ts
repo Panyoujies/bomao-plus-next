@@ -146,6 +146,12 @@ export interface StoreSetting {
   // 卡密商店
   cardStoreUrl?: string;
 
+  // 下载页文件地址
+  downloadFileUrl?: string;
+
+  // 下载页购买授权码链接
+  downloadPurchaseUrl?: string;
+
   // 返利公告
   rebateAnnouncement?: string;
 

@@ -102,8 +102,8 @@ useHead({
         <van-grid-item>
           <template #default>
             <div class="text-content statistics">
-              <div class="number">{{ info?.totalOrdersCount ?? 0 }}</div>
-              <div class="label">订单总数</div>
+              <div class="number">{{ info?.totalInviteOrdersCount ?? 0 }}</div>
+              <div class="label">邀请订单</div>
             </div>
           </template>
         </van-grid-item>

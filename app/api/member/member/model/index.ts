@@ -27,6 +27,8 @@ export interface Member {
   freezeBalance?: number;
   // 订单数量
   totalOrdersCount?: number;
+  // 被邀请用户的下单数量
+  totalInviteOrdersCount?: number;
   // 返利订单数量
   totalRebateOrdersCount?: number;
   // 总支出

@@ -19,7 +19,11 @@ const reviewEnabled = computed(
 const showReview = ref(false);
 const reviewed = ref(Boolean(props.data?.reviewed));
 const canReview = computed(
-    () => reviewEnabled.value && Number(props.data?.status) === 3
+    () =>
+        reviewEnabled.value &&
+        (Number(props.data?.status) === 3 ||
+            (Number(props.data?.status) === 1 &&
+                Number(props.data?.shippingType) === 0))
 );
 
 watch(
@@ -98,9 +102,7 @@ const onPrompt = (value?: number) => {
             </nuxt-link>
           </p>
           <div class="number" style="margin-top: 5px">
-            <n-space :size="0" style="align-items: flex-end;">
-              数量: x{{ data.number }} <span v-if="data.specText || data.skuName || data.categoryName">, {{ data.specText || data.skuName || data.categoryName }}</span>
-            </n-space>
+            数量: x{{ data.number }}<span v-if="data.specText || data.skuName || data.categoryName">, {{ data.specText || data.skuName || data.categoryName }}</span>
           </div>
           <div class="number" style="margin-top: 5px">
             <n-space :size="0" style="align-items: flex-end;">
@@ -214,6 +216,8 @@ const onPrompt = (value?: number) => {
   .title {
     margin-left: 10px;
     display: flex;
+    flex: 1;
+    min-width: 0;
     flex-direction: column;
     justify-content: space-between;
 
@@ -224,9 +228,13 @@ const onPrompt = (value?: number) => {
     }
 
     .number {
+      min-width: 0;
       font-size: 13px;
       color: var(--bomaos-text-color-2);
       font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .van-cell__label {
