@@ -10,6 +10,9 @@
 ![Naive UI](https://img.shields.io/badge/Naive%20UI-2.45-18A058)
 ![Vant](https://img.shields.io/badge/Vant-4-1989FA)
 
+## 官网体验
+[https://bomaos.com/download](https://bomaos.com/download)
+
 ## 配套项目
 
 | 项目 | 说明 |
