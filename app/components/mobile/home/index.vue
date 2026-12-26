@@ -8,6 +8,21 @@ import type {FormInst} from "naive-ui";
 
 const setting = useSettingStore().setting as StoreSetting;
 
+// 文本公告模式沿用公共导航，公告位于页面顶部原本的位置
+const isTextNoticeMode = computed(() => Number(setting.homeCarouselMode) === 1);
+
+// 首页标题优先使用单独的短标题，留空时回退到网站描述
+const homeSeoTitle = computed(() => {
+  const siteName = String(setting.websiteName ?? '').trim();
+  const suffix =
+      String(setting.homeTitle ?? '').trim() ||
+      String(setting.description ?? '').trim();
+  if (!suffix) {
+    return siteName;
+  }
+  return siteName ? `${siteName} - ${suffix}` : suffix;
+});
+
 // 分类与商品数据
 const searchQuery = ref<string[]>([]);
 
@@ -81,13 +96,13 @@ useHead({
 })
 
 useSeoMeta({
-  title: setting.websiteName + ' - ' + setting.description,
+  title: homeSeoTitle,
   description: setting.description,
-  ogTitle: setting.websiteName + ' - ' + setting.description,
+  ogTitle: homeSeoTitle,
   ogDescription: setting.description,
   ogImage: setting.websiteIcon || '/assets/favicon.svg',
   twitterCard: 'summary',
-  twitterTitle: setting.websiteName + ' - ' + setting.description,
+  twitterTitle: homeSeoTitle,
   twitterDescription: setting.description,
   twitterImage: setting.websiteIcon || '/assets/favicon.svg'
 })
@@ -95,49 +110,16 @@ useSeoMeta({
 
 <template>
   <div>
-    <div class="home-hero">
-      <!-- 首页专用导航：覆盖在轮播图上，随页面滚动 -->
-      <header class="home-nav">
-        <nuxt-link class="home-nav-logo" to="/">
-          <img class="home-nav-icon" :src="setting.websiteIcon || '/favicon.svg'" alt="">
-          <span>{{ setting.websiteName }}</span>
-        </nuxt-link>
-        <button type="button" class="home-nav-btn" @click="visible = true">购前须知</button>
-      </header>
-      <div v-if="setting.homeCarouselMode === 1" class="home-notice">
-        <div class="home-notice-card">
-          <common-view-md
-              v-if="setting.placard"
-              :content="setting.placard as string"
-          />
-          <p v-else class="home-notice-empty">首页公告暂未配置</p>
-        </div>
+    <div v-if="isTextNoticeMode" class="home-notice">
+      <div class="home-notice-card">
+        <common-view-md
+            v-if="setting.placard"
+            :content="setting.placard as string"
+        />
+        <p v-else class="home-notice-empty">首页公告暂未配置</p>
       </div>
-      <mobile-home-carousel v-else />
     </div>
-    <div style="margin: 0 15px 15px">
-      <n-card
-          :bordered="false"
-          :segmented="{
-                  content: true,
-                  footer: 'soft'
-                }"
-          style="height: 100%; margin-bottom: 15px"
-          :header-style="{padding: '0px', fontSize: 'inherit'}"
-          :content-style="{padding: '15px'}"
-      >
-        <div class="footer-bar">
-          <n-form
-              ref="formRef"
-              size="large"
-              style="min-width: 100%;"
-          >
-            <n-input-group>
-              <n-input @input="onSearch" type="text" size="large" placeholder="搜索您需要的产品" />
-            </n-input-group>
-          </n-form>
-        </div>
-      </n-card>
+    <div class="home-wrap">
       <n-spin :show="isLoading">
         <div v-if="isLoading" class="m-home-skeleton">
           <n-card
@@ -250,22 +232,19 @@ useSeoMeta({
       </n-spin>
       <mobile-common-placard-dialog v-if="setting.isDialogMessage == 1" v-model:visible="visible" :content="setting.dialogMessage"/>
     </div>
-    <mobile-home-extra />
+      <mobile-home-coupon-popup />
   </div>
 
 </template>
 
 <style scoped lang="less">
-.home-hero {
-  position: relative;
-  margin-bottom: 15px;
-  /* 轮播无数据时也要给悬浮导航留出高度 */
-  min-height: 65px;
-  background: linear-gradient(180deg, #4A1010 0%, #8A2B2B 100%);
+.home-wrap {
+  margin: 15px 15px;
 }
 
 .home-notice {
-  padding: 80px 15px 0;
+  padding: 15px 15px 0;
+  margin-bottom: 15px;
 }
 
 .home-notice-card {
@@ -281,75 +260,6 @@ useSeoMeta({
   font-size: 14px;
   color: var(--bomaos-text-color-2);
   text-align: center;
-}
-
-.home-nav {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 65px;
-  padding: 0 15px;
-  /* 渐变覆盖在轮播图顶部，保证 Logo 与按钮可读 */
-  background: linear-gradient(
-      180deg,
-      rgba(74, 16, 16, 0.85) 0%,
-      rgba(74, 16, 16, 0.38) 55%,
-      rgba(74, 16, 16, 0) 100%
-  );
-}
-
-.home-nav-logo {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-width: 0;
-  height: 100%;
-  overflow: hidden;
-  color: #fff;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  text-decoration: none;
-
-  span {
-    margin-left: 10px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
-  }
-}
-
-.home-nav-icon {
-  width: 35px;
-  height: 35px;
-  flex: 0 0 auto;
-  border-radius: 8px;
-  object-fit: contain;
-}
-
-.home-nav-btn {
-  flex: 0 0 auto;
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-  backdrop-filter: blur(6px);
-  -webkit-tap-highlight-color: transparent;
-
-  &:active {
-    background: rgba(255, 255, 255, 0.22);
-  }
 }
 
 :deep(.n-card) {

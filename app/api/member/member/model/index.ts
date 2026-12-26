@@ -17,6 +17,8 @@ export interface Member {
   emailVerified?: number;
   // 状态,0正常,1冻结
   state?: number;
+  // 是否允许API对接（全局关闭时单独开放）,0否,1是
+  apiEnabled?: number;
   // 金额
   balance?: number;
   // 返利金额
@@ -37,6 +39,12 @@ export interface Member {
   deleted?: number;
   // 个人简介
   introduction?: string;
+  // 个人中心主题色（#RRGGBB，空表示跟随站点默认）
+  themeColor?: string;
+  // 个人中心皮肤
+  skin?: string;
+  // 自定义皮肤背景图地址
+  skinBg?: string;
   // 是否为会员, 如 0 表示否，1 表示是
   isAgent?: number;
   // 会员套餐ID, 关联会员套餐表, 如果不是会员则为 null

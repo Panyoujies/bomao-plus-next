@@ -7,6 +7,19 @@ import type {FormInst} from "naive-ui";
 import {listClassifyDtos} from "~/api/product/classify";
 
 const setting = useSettingStore().setting as StoreSetting;
+
+// 首页标题优先使用单独的短标题，留空时回退到网站描述
+const homeSeoTitle = computed(() => {
+  const siteName = String(setting.websiteName ?? '').trim();
+  const suffix =
+      String(setting.homeTitle ?? '').trim() ||
+      String(setting.description ?? '').trim();
+  if (!suffix) {
+    return siteName;
+  }
+  return siteName ? `${siteName} - ${suffix}` : suffix;
+});
+
 const route = useRoute();
 const gridMode = Number(setting.productListStyle ?? 0) === 1;
 
@@ -59,6 +72,21 @@ const activeItem = computed(() => {
   }
   return list[0]?.classifyId;
 });
+
+// 分类选中的滑动指示条
+const {
+  listRef: categoryListRef,
+  indicatorStyle,
+  updateIndicator
+} = useSlidingNavIndicator();
+
+watch(
+    [activeItem, filteredClassifyList],
+    () => {
+      updateIndicator().catch(() => {});
+    },
+    { flush: "post" }
+);
 
 //
 const formRef = ref<FormInst | null>(null)
@@ -123,13 +151,13 @@ watch(
 );
 
 useSeoMeta({
-  title: setting.websiteName + ' - ' + setting.description,
+  title: homeSeoTitle,
   description: setting.description,
-  ogTitle: setting.websiteName + ' - ' + setting.description,
+  ogTitle: homeSeoTitle,
   ogDescription: setting.description,
   ogImage: setting.websiteIcon || '/assets/favicon.svg',
   twitterCard: 'summary',
-  twitterTitle: setting.websiteName + ' - ' + setting.description,
+  twitterTitle: homeSeoTitle,
   twitterDescription: setting.description,
   twitterImage: setting.websiteIcon || '/assets/favicon.svg'
 })
@@ -172,27 +200,30 @@ useSeoMeta({
               </div>
               <div v-else-if="filteredClassifyList.length >= 1">
                 <n-scrollbar style="max-height: calc(100vh - 270px);">
-                  <div v-for="item in filteredClassifyList" :key="item.classifyId" class="nav-item"
-                       :class="{ active: activeItem === item.classifyId, disabled: activeItem === item.classifyId }"
-                       @click.prevent="activeItem !== item.classifyId && scrollToElement(item.classifyId as unknown as string)">
-                    <div class="cover">
-                      <van-image :width="25" :height="25" round :icon-size="12" fit="cover" style="border-radius: 5px"
-                                 :src="item.icon as string" :lazy-load="true">
-                        <template v-slot:loading>
-                          <van-loading type="spinner" size="12" />
-                        </template>
-                      </van-image>
-                    </div>
-                    <div class="nav-cell__title">
-                      <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center' }">
-                        <n-ellipsis :line-clamp="1" :tooltip="false">
-                          {{ item.name }}
-                        </n-ellipsis>
+                  <div ref="categoryListRef" class="home-category-list">
+                    <span class="nav-active-indicator" :style="indicatorStyle" aria-hidden="true"></span>
+                    <div v-for="item in filteredClassifyList" :key="item.classifyId" class="nav-item"
+                         :class="{ active: activeItem === item.classifyId, disabled: activeItem === item.classifyId }"
+                         @click.prevent="activeItem !== item.classifyId && scrollToElement(item.classifyId as unknown as string)">
+                      <div class="cover">
+                        <van-image :width="25" :height="25" round :icon-size="12" fit="cover" style="border-radius: 5px"
+                                   :src="item.icon as string" :lazy-load="true">
+                          <template v-slot:loading>
+                            <van-loading type="spinner" size="12" />
+                          </template>
+                        </van-image>
                       </div>
-                      <div>
-                        <n-tag :bordered="true" size="small" type="success">
-                          {{ item.productCount }} 个商品
-                        </n-tag>
+                      <div class="nav-cell__title">
+                        <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center' }">
+                          <n-ellipsis :line-clamp="1" :tooltip="false">
+                            {{ item.name }}
+                          </n-ellipsis>
+                        </div>
+                        <div>
+                          <n-tag :bordered="true" size="small" type="success">
+                            {{ item.productCount }} 个商品
+                          </n-tag>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -316,6 +347,7 @@ useSeoMeta({
       </div>
     </div>
     <desktop-common-home-feature v-if="setting.showHomeReviews !== 0" />
+    <desktop-home-coupon-popup />
   </div>
 </template>
 
@@ -324,6 +356,30 @@ useSeoMeta({
   border-bottom: 1px solid var(--bomaos-gray-3);
   padding: 20px 0;
   background-color: var(--bomaos-background-color);
+}
+
+/* 分类滑动指示条 */
+.home-category-list {
+  position: relative;
+}
+
+.nav-active-indicator {
+  position: absolute;
+  left: 11px;
+  width: 0;
+  height: 12px;
+  border-inline-start: 3px solid var(--bomaos-color-primary);
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition:
+      top 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+      height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.2s ease;
+}
+
+html.van-theme-dark .nav-active-indicator {
+  border-inline-start-color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
 }
 
 /* 快捷导航 */
@@ -352,19 +408,6 @@ useSeoMeta({
   &.active {
     background-color: #f5f5f561;
     color: var(--bomaos-color-primary);
-    /* 激活项的样式 */
-
-    &:before {
-      transition: top 0.3s ease-in-out;
-      position: absolute;
-      left: 11px;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      height: 30%;
-      border-inline-start: 3px solid var(--bomaos-color-primary);
-      border-radius: 999px;
-      content: " ";
-    }
   }
 
   &.disabled {

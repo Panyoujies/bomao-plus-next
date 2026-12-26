@@ -20,6 +20,9 @@ export interface StoreSetting {
   // 网站描述
   description?: string;
 
+  // 首页浏览器标题后缀
+  homeTitle?: string;
+
   // 网站图标
   websiteIcon?: string;
 

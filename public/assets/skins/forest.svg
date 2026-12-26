@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eaf9f1"/>
+      <stop offset=".55" stop-color="#e4f6ee"/>
+      <stop offset="1" stop-color="#d7efe4"/>
+    </linearGradient>
+    <linearGradient id="hillA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe8cf"/>
+      <stop offset="1" stop-color="#8fceb1"/>
+    </linearGradient>
+    <linearGradient id="hillB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a5dcbe"/>
+      <stop offset="1" stop-color="#6fbb9b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <circle cx="1270" cy="180" r="86" fill="#fff3bf" opacity=".92"/>
+  <circle cx="1270" cy="180" r="122" fill="#fff8d9" opacity=".32"/>
+  <path d="M-80 760 C 220 620 460 640 760 760 C 1040 870 1290 820 1680 690 L1680 1040 L-80 1040 Z" fill="url(#hillA)" opacity=".78"/>
+  <path d="M-80 870 C 260 740 520 790 830 880 C 1120 964 1360 930 1680 830 L1680 1040 L-80 1040 Z" fill="url(#hillB)" opacity=".62"/>
+  <g fill="#ffffff" opacity=".8">
+    <path d="M250 260c17-46 82-49 102-8 35-14 70 6 70 40H214c0-15 14-29 36-32z"/>
+    <path d="M860 200c13-36 64-39 80-6 28-11 55 5 55 31H832c0-12 10-22 28-25z"/>
+  </g>
+  <g fill="#5ca883" opacity=".58">
+    <path d="M300 690l54 0 -27-150z"/>
+    <path d="M400 715l46 0 -23-120z"/>
+    <path d="M1210 700l58 0 -29-166z"/>
+    <path d="M1320 730l48 0 -24-128z"/>
+  </g>
+  <g fill="#3f8f6c" opacity=".55">
+    <rect x="322" y="690" width="10" height="52" rx="4"/>
+    <rect x="418" y="710" width="9" height="44" rx="4"/>
+    <rect x="1232" y="700" width="10" height="58" rx="4"/>
+    <rect x="1340" y="728" width="9" height="50" rx="4"/>
+  </g>
+  <g fill="#fff6c9" opacity=".85">
+    <circle cx="640" cy="540" r="5"/>
+    <circle cx="710" cy="610" r="4"/>
+    <circle cx="1100" cy="560" r="4"/>
+    <circle cx="980" cy="500" r="3"/>
+  </g>
+</svg>

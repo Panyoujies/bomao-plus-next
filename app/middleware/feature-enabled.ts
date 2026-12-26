@@ -1,5 +1,9 @@
 import { useSettingStore } from '~/store/useSettingStore'
-import { featureEnabled } from '~/composables/useFeatureSettings'
+import { useMemberStore } from '~/store/useMemberStore'
+import {
+  apiIntegrationEnabled,
+  featureEnabled
+} from '~/composables/useFeatureSettings'
 
 type FeatureKey = 'enableReseller' | 'enableApiIntegration' | 'enableMember' | 'enableInviteRebate'
 
@@ -26,6 +30,21 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const setting = settingStore.setting ?? await settingStore.fetchSettingInfo()
   if (!setting) {
     return
+  }
+  if (matched.feature === 'enableApiIntegration') {
+    if (featureEnabled(setting.enableApiIntegration)) {
+      return
+    }
+    const token = useCookie('token')
+    if (!token.value) {
+      return navigateTo('/user/orders')
+    }
+    const memberStore = useMemberStore()
+    const member = await memberStore.fetchMemberInfo()
+    if (apiIntegrationEnabled(setting.enableApiIntegration, member?.apiEnabled)) {
+      return
+    }
+    return navigateTo('/user/orders')
   }
   if (featureEnabled(setting[matched.feature])) {
     return

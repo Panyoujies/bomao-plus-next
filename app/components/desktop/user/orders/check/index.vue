@@ -64,7 +64,7 @@ const updateVisible = (value: boolean) => {
       :z-index="1000"
       aria-label="查看卡密"
   >
-    <h3 style="margin-left: 20px; margin-top: 18px;">
+    <h3 class="check-modal-title" :title="modalTitle">
       {{ modalTitle }}
     </h3>
     <van-divider />
@@ -73,3 +73,16 @@ const updateVisible = (value: boolean) => {
     </div>
   </n-modal>
 </template>
+
+<style scoped lang="less">
+.check-modal-title {
+  margin: 18px 56px 0 20px;
+  overflow: hidden;
+  color: var(--bomaos-text-color);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

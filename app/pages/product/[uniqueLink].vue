@@ -1,4 +1,9 @@
 <script setup lang="ts">
+definePageMeta({
+  mobilePageTitle: '商品详情',
+  hideMobileTabbar: true
+});
+
 const { $isMobile, $isDesktop, $isTablet } = useNuxtApp();
 const { params } = useRoute();
 
@@ -11,12 +16,17 @@ if (sid) {
   })
   token.value = sid as string;
 }
+
+const uniqueLink = computed(() => {
+  const value = params.uniqueLink;
+  return String(Array.isArray(value) ? value[0] : value ?? '');
+});
 </script>
 
 <template>
-  <div>
-    <desktop-product v-if="$isDesktop() || $isTablet()" :unique-link="params.uniqueLink as string"/>
-    <mobile-product v-if="$isMobile()" :unique-link="params.uniqueLink as string"/>
+  <div class="mobile-page-body">
+    <desktop-product v-if="$isDesktop() || $isTablet()" :unique-link="uniqueLink"/>
+    <mobile-product v-if="$isMobile()" :unique-link="uniqueLink"/>
   </div>
 </template>
 

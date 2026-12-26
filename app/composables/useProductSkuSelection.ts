@@ -19,15 +19,30 @@ export function useProductSkuSelection(product: Ref<Product>) {
   });
 
   /**
-   * 当前选中规格值的缩略图，仅作为 SKU 封面的兜底。
+   * 当前选中规格值的图片。按规格组顺序匹配当前 SKU 的规格值，
+   * 同时兼容接口中数字字段被序列化为字符串的情况。
    */
   const activeSpecImage = computed<string | undefined>(() => {
-    for (const spec of activeSku.value?.specList ?? []) {
-      const group = product.value.specGroups?.find(
-        (item) => item.groupId === spec.groupId
+    const specs = activeSku.value?.specList ?? [];
+    for (const group of specGroups.value) {
+      const spec = specs.find(
+        (item) => Number(item.groupId) === Number(group.groupId)
+      );
+      const valueId = spec?.valueId ?? selectedValues[Number(group.groupId)];
+      if (valueId == null) continue;
+      const value = group.values?.find(
+        (item) => Number(item.valueId) === Number(valueId)
+      );
+      if (value?.image) {
+        return value.image;
+      }
+    }
+    for (const spec of specs) {
+      const group = specGroups.value.find(
+        (item) => Number(item.groupId) === Number(spec.groupId)
       );
       const value = group?.values?.find(
-        (item) => item.valueId === spec.valueId
+        (item) => Number(item.valueId) === Number(spec.valueId)
       );
       if (value?.image) {
         return value.image;
@@ -39,12 +54,12 @@ export function useProductSkuSelection(product: Ref<Product>) {
   const displayImage = computed<string | undefined>(() => {
     const skuCover = activeSku.value?.coverImage;
     // 新生成的 SKU 默认会带商品封面。与商品封面相同的 SKU 封面视为
-    // “未单独设置”，继续让规格缩略图作为主图；真正自定义的 SKU 封面优先。
+    // “未单独设置”；选中规格值配置了图片时优先展示选中规格的图片。
     const customSkuCover =
       skuCover && skuCover !== product.value.coverImage ? skuCover : undefined;
     return (
-      customSkuCover ||
       activeSpecImage.value ||
+      customSkuCover ||
       skuCover ||
       product.value.coverImage
     );
@@ -82,17 +97,18 @@ export function useProductSkuSelection(product: Ref<Product>) {
 
   /** 选中某个规格值；返回是否成功 */
   const selectValue = (groupId: number, valueId: number) => {
-    const previous = selectedValues[groupId];
-    selectedValues[groupId] = valueId;
+    const groupKey = Number(groupId);
+    const previous = selectedValues[groupKey];
+    selectedValues[groupKey] = Number(valueId);
     if (!hasSpecs.value) {
       return true;
     }
     const candidate = findSkuBySelection(true) ?? findSkuBySelection(false);
     if (!candidate) {
       if (previous == null) {
-        delete selectedValues[groupId];
+        delete selectedValues[groupKey];
       } else {
-        selectedValues[groupId] = previous;
+        selectedValues[groupKey] = previous;
       }
       return false;
     }
@@ -107,7 +123,7 @@ export function useProductSkuSelection(product: Ref<Product>) {
   };
 
   const isValueSelected = (groupId: number, valueId: number) =>
-      Number(selectedValues[groupId]) === Number(valueId);
+      Number(selectedValues[Number(groupId)]) === Number(valueId);
 
   /**
    * 某个规格值是否不可选：在已选其他规格的前提下，没有任何启用且有库存的
@@ -140,7 +156,7 @@ export function useProductSkuSelection(product: Ref<Product>) {
       delete selectedValues[Number(key)];
     }
     for (const spec of sku.specList ?? []) {
-      selectedValues[spec.groupId] = spec.valueId;
+      selectedValues[Number(spec.groupId)] = Number(spec.valueId);
     }
   };
 

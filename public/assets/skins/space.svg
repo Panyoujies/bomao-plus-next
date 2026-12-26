@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2edff"/>
+      <stop offset=".5" stop-color="#eae9ff"/>
+      <stop offset="1" stop-color="#e3f1ff"/>
+    </linearGradient>
+    <radialGradient id="planet" cx=".36" cy=".3" r=".72">
+      <stop offset="0" stop-color="#fff2c9"/>
+      <stop offset=".55" stop-color="#ffd9a8"/>
+      <stop offset="1" stop-color="#f0b7d8"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b9c6ff"/>
+      <stop offset="1" stop-color="#e3b8ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <circle cx="1220" cy="300" r="118" fill="url(#planet)" opacity=".85"/>
+  <ellipse cx="1220" cy="300" rx="210" ry="56" fill="none" stroke="url(#ring)" stroke-width="12" opacity=".48" transform="rotate(-14 1220 300)"/>
+  <circle cx="330" cy="220" r="58" fill="#c9d6ff" opacity=".55"/>
+  <circle cx="380" cy="196" r="20" fill="#e6ecff" opacity=".8"/>
+  <g fill="#ffffff" opacity=".9">
+    <path d="M760 170l8 24 25 1-20 15 7 24-20-14-20 14 7-24-20-15 25-1z"/>
+    <path d="M1060 620l6 18 19 1-15 11 5 18-15-10-15 10 5-18-15-11 19-1z" opacity=".8"/>
+    <path d="M520 540l5 15 16 1-13 9 4 15-12-9-12 9 4-15-13-9 16-1z" opacity=".75"/>
+  </g>
+  <g fill="#c8d3ff" opacity=".7">
+    <circle cx="180" cy="640" r="6"/>
+    <circle cx="260" cy="700" r="4"/>
+    <circle cx="920" cy="260" r="4"/>
+    <circle cx="1010" cy="820" r="6"/>
+    <circle cx="1450" cy="150" r="4"/>
+    <circle cx="1480" cy="760" r="5"/>
+    <circle cx="680" cy="860" r="4"/>
+  </g>
+  <path d="M-80 900 C 260 830 540 900 820 880 C 1080 860 1360 800 1680 860 L1680 1040 L-80 1040 Z" fill="#d6d2ff" opacity=".24"/>
+</svg>

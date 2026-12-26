@@ -67,8 +67,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // Redirects legacy urls
-    '/user': { redirect: '/user/orders' }
+    // 商品详情必须服务端渲染：下单卡片、商品详情和评论依赖 SSR 数据
+    '/product/**': { ssr: true }
   },
 
   antd:{

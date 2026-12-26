@@ -38,6 +38,11 @@ export function getNameAndColor(type: string): TypeColorMapping {
             color: '#635BFF',
             icon: '/assets/images/payment/stripe.svg'
         },
+        '2328': {
+            name: '2328',
+            color: '#0EA5E9',
+            icon: '/assets/images/payment/2328.svg'
+        },
         xunhu_wxpay: {
             name: '微信',
             color: '#1fbe1f',
@@ -62,6 +67,26 @@ export function getNameAndColor(type: string): TypeColorMapping {
             name: '支付宝',
             color: '#02A8F1',
             icon: '/assets/images/payment/alipay.svg'
+        },
+        weilan: {
+            name: '支付宝',
+            color: '#02A8F1',
+            icon: '/assets/images/payment/alipay.svg'
+        },
+        weilan_wxpay: {
+            name: '微信',
+            color: '#1fbe1f',
+            icon: '/assets/images/payment/wechat.svg'
+        },
+        weilan_qqpay: {
+            name: 'QQ钱包',
+            color: '#4390ff',
+            icon: '/assets/images/payment/qqpay.svg'
+        },
+        weilan_tenpay: {
+            name: '财付通',
+            color: '#07C160',
+            icon: '/assets/images/payment/wechat.svg'
         },
         epay_alipay: {
             name: '支付宝',
@@ -131,6 +156,18 @@ export function getNameAndColor(type: string): TypeColorMapping {
             ? mapping.alipay_pc
             : mapping.alipay;
     }
+    if (key.startsWith('weilan')) {
+        if (key.includes('wxpay') || key.includes('wechat')) {
+            return mapping.weilan_wxpay;
+        }
+        if (key.includes('qqpay')) {
+            return mapping.weilan_qqpay;
+        }
+        if (key.includes('tenpay')) {
+            return mapping.weilan_tenpay;
+        }
+        return mapping.weilan;
+    }
     if (key.startsWith('epay')) {
         if (key.includes('wxpay') || key.includes('wechat')) {
             return mapping.epay_wxpay;
@@ -167,6 +204,9 @@ export function getNameAndColor(type: string): TypeColorMapping {
     }
     if (key.startsWith('paypal')) {
         return mapping.paypal;
+    }
+    if (key.startsWith('2328')) {
+        return mapping['2328'];
     }
     return {
         name: type || '其他',

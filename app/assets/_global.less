@@ -6,7 +6,13 @@
   --bomaos-video-placeholder: #eaeaea;
   --bomaos-shipping-urgent: red;
   --bomaos-back: #f7f7f7;
+  --bomaos-surface-1: #ffffff;
+  --bomaos-surface-2: #fafafa;
+  --bomaos-surface-3: #f4f4f4;
+  --bomaos-hover-color: rgba(0, 0, 0, 0.04);
   --bomaos-border-color: 1px solid #f0f0f0;
+  --bomaos-success: #18a058;
+  --bomaos-danger: #d03050;
   --bomaos-color-primary: #409EFF;
   --bomaos-color-primary-border: #409EFF6b;
   --bomaos-color-link: #409EFF;
@@ -87,7 +93,13 @@ html.van-theme-dark {
   --bomaos-video-placeholder: #1e1f22;
   --bomaos-shipping-urgent: #ff6b6b;
   --bomaos-back: #1e1f22; /* 页面底色 */
+  --bomaos-surface-1: #2b2d30;
+  --bomaos-surface-2: #313438;
+  --bomaos-surface-3: #3c3f41;
+  --bomaos-hover-color: rgba(255, 255, 255, 0.06);
   --bomaos-border-color: 1px solid #45494a;
+  --bomaos-success: #63e2b7;
+  --bomaos-danger: #f28b9e;
 
   /* 主色沿用 :root 的值，白标主题色可直接覆盖；衍生色跟随主色 */
   --bomaos-color-1: color-mix(in srgb, var(--bomaos-color-primary) 24%, transparent);
@@ -276,6 +288,128 @@ dd, dl, h1, h3, h4, p, ul {
   z-index: 10 !important;
 }
 
+/*
+ * Vant 函数式弹窗（Notify / Toast / Dialog / ImagePreview）都挂载在
+ * .van-popup 上。Vant 自己的 .van-popup 背景规则在构建后可能排在其组件
+ * 样式之后，覆盖掉通知/提示/弹窗自身的背景，因此统一用复合选择器提升优先级。
+ */
+.van-popup.van-notify {
+  color: var(--van-notify-text-color, #fff);
+
+  &.van-notify--warning {
+    background: #ff976a;
+  }
+
+  &.van-notify--success {
+    background: #07c160;
+  }
+
+  &.van-notify--danger {
+    background: #ee0a24;
+  }
+
+  &.van-notify--primary {
+    background: var(--bomaos-color-primary, #F56C6C);
+  }
+}
+
+.van-popup.van-toast {
+  color: var(--van-toast-text-color, #fff);
+  background: var(--van-toast-background, rgba(0, 0, 0, 0.7));
+}
+
+.van-popup.van-dialog {
+  background: var(--van-dialog-background, var(--van-background-2, #fff));
+}
+
+.van-popup.van-image-preview {
+  background-color: transparent;
+}
+
+/* Naive UI 下拉菜单挂载容器默认层级低于 Vant 底部弹窗，抽屉内的选择器会被遮挡 */
+.v-binder-follower-container {
+  z-index: 3000 !important;
+}
+
+/* 移动端 Vant 表单控件统一圆角风格 */
+.bomaos-vant-field {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--bomaos-gray-4);
+  border-radius: 12px;
+  background-color: var(--bomaos-gray-1);
+  color: var(--bomaos-text-color);
+  font-size: 14px;
+  overflow: hidden;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+
+  &:focus-within {
+    border-color: var(--bomaos-color-primary);
+    background-color: var(--bomaos-background-color);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--bomaos-color-primary) 16%, transparent);
+  }
+
+  .van-field__body {
+    min-height: 20px;
+    align-items: center;
+  }
+
+  .van-field__control {
+    color: var(--bomaos-text-color);
+    font-size: 14px;
+    line-height: 1.45;
+
+    &::placeholder {
+      color: var(--bomaos-text-color-3);
+    }
+  }
+
+  .van-field__left-icon,
+  .van-field__right-icon,
+  .van-field__clear {
+    color: var(--bomaos-text-color-3);
+  }
+
+  .van-field__word-limit {
+    color: var(--bomaos-text-color-3);
+    font-size: 11px;
+  }
+
+  .van-field__error-message {
+    color: #d03050;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
+
+.bomaos-vant-field--textarea {
+  .van-field__body {
+    align-items: flex-start;
+  }
+
+  .van-field__control {
+    min-height: 86px;
+    line-height: 1.65;
+  }
+}
+
+/* 移动端页面统一转场根容器：与个人中心子页面一致，避免转场时高度/宽度跳动和布局变形 */
+.mobile-shell .mobile-page-body {
+  display: flow-root;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--bomaos-back);
+}
+
+.mobile-shell .mobile-page-body.ios-push-enter-active,
+.mobile-shell .mobile-page-body.ios-push-leave-active,
+.mobile-shell .mobile-page-body.ios-pop-enter-active,
+.mobile-shell .mobile-page-body.ios-pop-leave-active {
+  min-height: calc(100% - var(--mobile-header-height, 56px) - var(--mobile-footer-height, 71px));
+}
+
 /* 在 mobile 中使用 */
 @media (max-width: 768px) {
   /* 移动端特定样式 */
@@ -309,6 +443,7 @@ dd, dl, h1, h3, h4, p, ul {
     margin-right: 10px !important;
   }
 
+  .n-card-action,
   .n-card__action {
     background-color: var(--bomaos-background-color) !important;
     border-top: var(--bomaos-border-color);
@@ -341,6 +476,7 @@ dd, dl, h1, h3, h4, p, ul {
     margin-right: 10px !important;
   }
 
+  .n-card-action,
   .n-card__action {
     background-color: var(--bomaos-background-color) !important;
     border-top: var(--bomaos-border-color);
@@ -367,5 +503,297 @@ dd, dl, h1, h3, h4, p, ul {
 
   #crisp-chatbox .cc-nsge {
     display: none !important;
+  }
+}
+
+/* ==========================================================================
+   个人中心皮肤：卡通背景 + 半透明毛玻璃表面
+   ========================================================================== */
+html[data-skin]:not([data-skin="default"]) {
+  --skin-surface: rgba(255, 255, 255, 0.55);
+  --skin-surface-strong: rgba(255, 255, 255, 0.74);
+  --skin-border: rgba(255, 255, 255, 0.55);
+  --skin-divider: rgba(31, 45, 61, 0.12);
+  --skin-surface-subtle: rgba(255, 255, 255, 0.28);
+  --skin-blur: 16px;
+  --skin-shadow: 0 10px 30px rgba(31, 45, 61, 0.08);
+  --bomaos-back: transparent;
+  /* 分隔线、列表下划线、卡片分段边框统一跟随皮肤，避免出现白底灰线 */
+  --bomaos-border-color: 1px solid var(--skin-divider);
+}
+
+html.van-theme-dark[data-skin]:not([data-skin="default"]) {
+  --skin-surface: rgba(35, 38, 46, 0.62);
+  --skin-surface-strong: rgba(28, 31, 38, 0.76);
+  --skin-border: rgba(255, 255, 255, 0.1);
+  --skin-divider: rgba(255, 255, 255, 0.14);
+  --skin-surface-subtle: rgba(255, 255, 255, 0.06);
+  --skin-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --bomaos-back: transparent;
+}
+
+html[data-skin="candy"] {
+  --skin-bg: url('/assets/skins/candy.svg');
+  --skin-tint: rgba(255, 255, 255, 0.16);
+}
+
+html[data-skin="forest"] {
+  --skin-bg: url('/assets/skins/forest.svg');
+  --skin-tint: rgba(255, 255, 255, 0.16);
+}
+
+html[data-skin="ocean"] {
+  --skin-bg: url('/assets/skins/ocean.svg');
+  --skin-tint: rgba(255, 255, 255, 0.14);
+}
+
+html[data-skin="space"] {
+  --skin-bg: url('/assets/skins/space.svg');
+  --skin-tint: rgba(255, 255, 255, 0.12);
+}
+
+html[data-skin="custom"] {
+  --skin-bg: none;
+  --skin-tint: rgba(255, 255, 255, 0.08);
+}
+
+/* 皮肤切换快照期间禁用 CSS 过渡，避免截到过渡到一半的画面 */
+html.skin-transitioning,
+html.skin-transitioning *,
+html.skin-transitioning *::before,
+html.skin-transitioning *::after {
+  transition: none !important;
+}
+
+html[data-skin]:not([data-skin="default"]) body {
+  background-color: transparent !important;
+  background-image: linear-gradient(var(--skin-tint), var(--skin-tint)), var(--skin-bg);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+html.van-theme-dark[data-skin]:not([data-skin="default"]) body {
+  background-image: linear-gradient(rgba(13, 16, 23, 0.55), rgba(13, 16, 23, 0.66)), var(--skin-bg);
+}
+
+html[data-skin]:not([data-skin="default"]) {
+  .n-card,
+  .ant-card,
+  .profile-card,
+  .settings-card,
+  .m-panel,
+  .m-review-card,
+  .review-card,
+  .bg-half,
+  .features-section,
+  .carousel-card,
+  .product-card,
+  .home-notice-card,
+  .wallet-wrapper,
+  .bomao-cost,
+  .mine-header,
+  .mine-tabs,
+  .user-menu,
+  .mobile-message,
+  .bomaos-wrapper,
+  .blog-intro-card,
+  .blog-article-card,
+  .order-card,
+  .order-detail,
+  .detail-card,
+  .search-top,
+  .search-product-card,
+  .home-search-box,
+  .home-product-card,
+  .home-skeleton-card,
+  .home-empty,
+  .api-card,
+  .download-feature,
+  .demo-card,
+  .download-option,
+  .download-step,
+  .download-faq__item,
+  .support-card,
+  .m-card,
+  .m-stat-row,
+  .m-menu,
+  .m-order-card,
+  .m-message-card,
+  .m-record-card,
+  .m-plan-card,
+  .m-member-plans-card,
+  .m-spread-ticket,
+  .m-console-menu {
+    background-color: var(--skin-surface) !important;
+    box-shadow: var(--skin-shadow);
+    -webkit-backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+    backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+  }
+
+  .boniu-card {
+    background-color: transparent !important;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .van-cell {
+    background-color: transparent !important;
+  }
+
+  .van-cell:hover,
+  .van-cell--clickable:hover,
+  .nav-item:hover,
+  .nav-item.active {
+    background-color: var(--skin-surface-subtle) !important;
+  }
+
+  .recommend-card {
+    background-color: var(--skin-surface-subtle) !important;
+  }
+
+  .wallet-tabs .n-tabs-nav,
+  .wallet-tabs__nav-wrap,
+  .spread-tabs .n-tabs-nav,
+  .spread-tabs__nav-wrap,
+  .blog-tabs__nav-wrap,
+  .blog-tabs-sticky .n-tabs-nav {
+    background: var(--skin-surface-strong) !important;
+    -webkit-backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+    backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+  }
+
+  .n-card > .n-card-header,
+  .n-card > .n-card__header,
+  .n-card > .n-card-content,
+  .n-card > .n-card__content,
+  .n-card > .n-card-footer,
+  .n-card > .n-card__footer,
+  .n-card > .n-card-action,
+  .n-card > .n-card__action,
+  .n-card-header,
+  .n-card__header,
+  .n-card-content,
+  .n-card__content,
+  .n-card-footer,
+  .n-card__footer,
+  .n-card-action,
+  .n-card__action,
+  .ant-card-head,
+  .ant-card-body,
+  .markdown-body {
+    background-color: transparent !important;
+  }
+
+  .bomaos-header,
+  .bomaos-nav,
+  .n-layout-header,
+  .n-layout-footer,
+  .bomaos-tabbar,
+  .m-nav,
+  .m-actionbar,
+  .m-sheet {
+    background-color: var(--skin-surface-strong) !important;
+    border-color: var(--skin-border) !important;
+    -webkit-backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+    backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+  }
+
+  .n-layout,
+  .n-layout-scroll-container,
+  .n-layout-content {
+    background-color: transparent !important;
+  }
+
+  /* 分隔线、卡片分段边框、列表底边统一使用皮肤分隔色 */
+  .n-divider {
+    --n-color: var(--skin-divider) !important;
+  }
+
+  .n-card {
+    --n-border-color: var(--skin-divider) !important;
+    border-color: var(--skin-divider) !important;
+  }
+
+  .n-card-content,
+  .n-card__content,
+  .n-card-header,
+  .n-card__header,
+  .n-card-footer,
+  .n-card__footer,
+  .n-card-action,
+  .n-card__action,
+  .ant-card,
+  .ant-card-head,
+  .ant-divider,
+  .van-divider,
+  .van-divider::before,
+  .van-divider::after,
+  .van-cell::after,
+  [class*="van-hairline"]::after {
+    border-color: var(--skin-divider) !important;
+  }
+
+  .van-divider {
+    --van-divider-border-color: var(--skin-divider) !important;
+  }
+
+  .van-cell {
+    --van-cell-border-color: var(--skin-divider) !important;
+  }
+
+  /* 下载页“三步开始使用”区：去掉整块不透明浅色底，让皮肤背景透出来 */
+  .download-section--soft {
+    background: transparent !important;
+    border-top-color: var(--skin-divider) !important;
+    border-bottom-color: var(--skin-divider) !important;
+  }
+
+  .download-step {
+    border-color: var(--skin-divider) !important;
+  }
+
+  /* 页脚服务条：去掉固定浅色背景图，改用皮肤毛玻璃表面和边框 */
+  .start-box {
+    background: var(--skin-surface-strong) !important;
+    border-bottom: 1px solid var(--skin-border);
+    -webkit-backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+    backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
+  }
+
+  .bomaos-footer {
+    border-top-color: var(--skin-border) !important;
+  }
+
+  .bomaos-tools-widget {
+    border-top-color: transparent !important;
+  }
+
+  .join-apy-wrap .box-sizing-show::after {
+    background-color: var(--skin-divider) !important;
+  }
+}
+
+/* 自定义标签页内容切换动效：用于钱包、返利、消息、分销等非 Naive UI 标签栏 */
+@keyframes bomaos-tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bomaos-tab-panel {
+  animation: bomaos-tab-panel-in 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bomaos-tab-panel {
+    animation: none;
   }
 }

@@ -14,7 +14,8 @@ export const BLACK_LIST: string[] = [
     '/user/spread',
     '/user/wallet',
     '/user/join-agent',
-    '/user/reseller'
+    '/user/reseller',
+    '/user/coupons'
 ];
 
 // 不需要携带Token的API接口

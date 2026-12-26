@@ -1,4 +1,9 @@
 <script setup lang="ts">
+definePageMeta({
+  mobilePageTitle: '文章详情',
+  mobilePageBack: '/blog'
+});
+
 const { $isMobile, $isDesktop, $isTablet } = useNuxtApp();
 const route = useRoute();
 
@@ -10,7 +15,7 @@ const articleId = computed(() => {
 </script>
 
 <template>
-  <div>
+  <div class="mobile-page-body">
     <desktop-blog-post v-if="$isDesktop() || $isTablet()" :article-id="articleId"/>
     <mobile-blog-post v-if="$isMobile()" :article-id="articleId"/>
   </div>

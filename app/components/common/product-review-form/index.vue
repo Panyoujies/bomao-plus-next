@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type {OrdersDto} from "~/api/income/orders/model";
+import { useMessage } from "naive-ui";
 import {
   createProductReview,
   uploadProductReviewImage
 } from "~/api/product/review";
+
+const message = useMessage();
 
 const props = defineProps<{
   show?: boolean;

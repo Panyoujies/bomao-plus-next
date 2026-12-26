@@ -129,11 +129,6 @@ const ratingRows = computed(() =>
     })
 );
 
-const memberInitial = (review: ProductReview) => {
-  const name = review.memberName || '';
-  return name ? name.substring(0, 1).toUpperCase() : '匿';
-};
-
 /** 展示当前评论对应的已购商品 / 规格 / 数量 */
 const purchaseText = (review: ProductReview) => {
   const product = (review.productName || '').trim();
@@ -165,12 +160,33 @@ const formatDate = (value?: string) => {
 
 watch(() => list.value.length, measureAfterRender, {flush: 'post'});
 
+/** SSR 评论数据缺失时兜底拉取一次，避免评论区一直空白 */
+const fetchInitialSummary = async () => {
+  if (!enabled.value || !props.productId || props.initialSummary) {
+    return;
+  }
+  try {
+    const result = await getProductReviews({
+      productId: props.productId,
+      page: 1,
+      limit: pageSize
+    });
+    list.value = result.list ?? [];
+    count.value = Number(result.count ?? 0);
+    averageRating.value = Number(result.averageRating ?? 0);
+    ratingCounts.value = result.ratingCounts ?? {};
+  } catch {
+    // 保持空态，不阻塞页面
+  }
+};
+
 onMounted(() => {
   if (typeof ResizeObserver !== 'undefined') {
     contentObserver = new ResizeObserver(() => measureOverflow());
     contentRefs.forEach((element) => contentObserver?.observe(element));
   }
   measureAfterRender();
+  fetchInitialSummary();
 });
 
 onBeforeUnmount(() => {
@@ -214,12 +230,10 @@ onBeforeUnmount(() => {
             <n-avatar
                 round
                 :size="compact ? 34 : 38"
-                :src="review.memberAvatar || undefined"
+                :src="review.memberAvatar || '/assets/images/avatar.svg'"
                 fallback-src="/assets/images/avatar.svg"
                 class="pr-item__avatar"
-            >
-              <template v-if="!review.memberAvatar">{{ memberInitial(review) }}</template>
-            </n-avatar>
+            />
             <div class="pr-item__body">
               <header class="pr-item__head">
                 <div class="pr-item__meta">

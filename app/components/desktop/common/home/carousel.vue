@@ -19,6 +19,14 @@ onMounted(() => {
 // 轮播图当前索引
 const carouselActiveIndex = ref(0);
 
+// 当前展示的轮播项
+const activeItem = computed(
+  () => carouselItems.value[carouselActiveIndex.value]
+);
+const isActiveVideo = computed(
+  () => activeItem.value?.mediaType === 'video' && !!activeItem.value?.video
+);
+
 // 轮播图引用
 const carousel = ref<any>(null);
 
@@ -52,7 +60,7 @@ watch(carouselItems, (items) => {
           <n-carousel
               ref="carousel"
               draggable
-              autoplay
+              :autoplay="!isActiveVideo"
               :loop="loopEnabled"
               :interval="5000"
               style="border-radius: 8px;"
@@ -81,12 +89,35 @@ watch(carouselItems, (items) => {
 
     <div class="product-image-showcase">
           <transition name="showcase-slide">
-            <img
-                :key="carouselActiveIndex"
-                :src="carouselItems[carouselActiveIndex]?.image"
-                :alt="carouselItems[carouselActiveIndex]?.title || ''"
+            <video
+                v-if="isActiveVideo"
+                :key="'video-' + carouselActiveIndex"
+                :src="activeItem?.video"
+                :poster="activeItem?.image || undefined"
                 class="product-showcase-image"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
             />
+            <van-image
+                v-else
+                :key="'image-' + carouselActiveIndex"
+                :src="activeItem?.image"
+                :alt="activeItem?.title || ''"
+                width="100%"
+                height="100%"
+                fit="cover"
+                block
+                lazy-load
+                class="product-showcase-image"
+                :icon-size="50"
+            >
+              <template #loading>
+                <van-loading type="spinner" size="40" />
+              </template>
+            </van-image>
           </transition>
         </div>
 

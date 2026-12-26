@@ -37,7 +37,7 @@ export function useHomeCarousel() {
 
   const { data } = useAsyncData('home-carousel', async () => {
     try {
-      return await listCarousels();
+      return await listCarousels('pc');
     } catch {
       return HOME_CAROUSEL_FALLBACK;
     }
