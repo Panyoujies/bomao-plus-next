@@ -26,7 +26,7 @@ const goWallet = () => {
     <div class="recharge-prompt">
       <span class="drawer-handle" aria-hidden="true"></span>
       <h3 class="drawer-title">余额不足</h3>
-      <p class="drawer-desc">您的砖石余额不足，是否前往钱包进行充值？</p>
+      <p class="drawer-desc">您的金额不足，是否前往钱包进行充值？</p>
       <div class="drawer-actions">
         <n-button block size="large" @click="close">取消</n-button>
         <n-button block type="primary" size="large" @click="goWallet">

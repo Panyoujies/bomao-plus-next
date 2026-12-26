@@ -31,7 +31,7 @@
       </div>
       <p class="records-empty__title">{{ errorMessage ? '加载失败' : '暂无余额记录' }}</p>
       <p class="records-empty__desc">
-        {{ errorMessage || '充值砖石到账后会显示在这里' }}
+        {{ errorMessage || '充值金额到账后会显示在这里' }}
       </p>
       <van-button
           v-if="errorMessage"
@@ -71,7 +71,7 @@
             </div>
             <div class="recharge-card__main">
               <div class="recharge-card__title-row">
-                <span class="recharge-card__title">{{ item.name || '砖石充值' }}</span>
+                <span class="recharge-card__title">{{ item.name || '充值金额' }}</span>
                 <span class="status-pill">{{ statusText(item.status) }}</span>
               </div>
               <div class="recharge-card__time">
@@ -79,7 +79,7 @@
               </div>
             </div>
             <div class="recharge-card__amount">
-              <span class="recharge-card__sign">+</span>{{ formatAmount(item.totalAmount) }}<small>砖石</small>
+              <span class="recharge-card__sign">+</span>{{ formatAmount(item.totalAmount) }}<small>金额</small>
             </div>
           </div>
 
@@ -148,7 +148,7 @@ const errorMessage = ref('');
 const paymentInfo = (type?: string) => getNameAndColor(type || '');
 
 const paymentName = (type?: string) =>
-  paymentInfo(type)?.name || type || '砖石支付';
+  paymentInfo(type)?.name || type || '金额支付';
 
 const paymentColor = (type?: string) =>
   paymentInfo(type)?.color || 'var(--bomaos-color-primary)';

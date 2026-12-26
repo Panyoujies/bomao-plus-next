@@ -48,7 +48,7 @@ const spreadEnabled = computed(() => features.value.inviteRebate);
         <div class="profile-card__stats">
           <div class="stat-item">
             <div class="stat-value">{{ formatAmount(info?.balance) }}</div>
-            <div class="stat-label">砖石余额</div>
+            <div class="stat-label">账户金额</div>
           </div>
           <div class="stat-item">
             <div class="stat-value">{{ info?.totalOrdersCount ?? 0 }}</div>
@@ -56,7 +56,7 @@ const spreadEnabled = computed(() => features.value.inviteRebate);
           </div>
           <div v-if="spreadEnabled" class="stat-item">
             <div class="stat-value">{{ formatAmount(info?.rebateAmount) }}</div>
-            <div class="stat-label">返利砖石</div>
+            <div class="stat-label">返利积分</div>
           </div>
         </div>
       </div>

@@ -23,7 +23,7 @@ export function useBalanceRechargePrompt() {
 
     dialog.warning({
       title: '余额不足',
-      content: '您的砖石余额不足，是否前往钱包进行充值？',
+      content: '您的金额不足，是否前往钱包进行充值？',
       positiveText: '前往充值',
       negativeText: '取消',
       style: { width: '360px' },

@@ -62,7 +62,7 @@ onMounted(() => {
             </span>
           </template>
           <template #value>
-            <span class="menu-value">{{ formatAmount(info?.balance) }} 砖石</span>
+            <span class="menu-value">{{ formatAmount(info?.balance) }} 金额</span>
           </template>
         </van-cell>
         <van-cell title="我的优惠券" is-link to="/user/coupons" center>

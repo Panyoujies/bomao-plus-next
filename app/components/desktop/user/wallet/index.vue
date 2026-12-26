@@ -74,7 +74,7 @@ useHead({
             <path d="M3 10h18"/>
             <circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none"/>
           </svg>
-          我的砖石
+          我的金额
         </span>
         <span class="wallet-hero__badge">钱包账户</span>
       </div>
@@ -83,7 +83,7 @@ useHead({
         <div class="wallet-hero__balance">
           <div class="wallet-hero__amount">
             <span class="wallet-hero__value">{{ formatAmount(info?.balance) }}</span>
-            <span class="wallet-hero__unit">砖石</span>
+            <span class="wallet-hero__unit">金额</span>
           </div>
         </div>
         <div class="wallet-hero__stats">

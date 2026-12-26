@@ -151,7 +151,7 @@ watch(() => props.visible, (visible) => {
         </div>
         <div class="exchange-header__text">
           <h3 class="exchange-header__title">卡密兑换</h3>
-          <p class="exchange-header__desc">输入卡密与验证码，兑换砖石或会员权益</p>
+          <p class="exchange-header__desc">输入卡密与验证码，兑换金额或会员权益</p>
         </div>
       </div>
 
@@ -167,7 +167,7 @@ watch(() => props.visible, (visible) => {
           <div class="exchange-notice__text">
             <div class="exchange-notice__title">温馨提示</div>
             <p>
-              砖石充值卡密仅限于本平台使用，不可提现、转让或用于其他平台。点击“购买卡密”可跳转至卡密官方购买页面，请务必联系客服核对网址的真实性。成功购买卡密后，返回本页面输入卡密即可完成砖石充值。如遇充值异常或问题，请及时联系客服处理。
+              充值卡密仅限于本平台使用，不可提现、转让或用于其他平台。点击“购买卡密”可跳转至卡密官方购买页面，请务必联系客服核对网址的真实性。成功购买卡密后，返回本页面输入卡密即可完成金额充值。如遇充值异常或问题，请及时联系客服处理。
             </p>
           </div>
         </div>
@@ -239,7 +239,7 @@ watch(() => props.visible, (visible) => {
                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m5 12 4.5 4.5L19 7"/>
           </svg>
-          兑换成功后，砖石将实时发放至您的账户
+          兑换成功后，金额将实时发放至您的账户
         </p>
       </div>
 

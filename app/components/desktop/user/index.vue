@@ -103,7 +103,7 @@ const unreadText = computed(() => (unreadCount.value > 99 ? '99+' : String(unrea
               <div class="user-profile-card__stats">
                 <div class="user-profile-stat">
                   <strong>{{ formatAmount(info?.balance) }}</strong>
-                  <span>砖石余额</span>
+                  <span>账户金额</span>
                 </div>
                 <div class="user-profile-stat">
                   <strong>{{ info?.totalOrdersCount ?? 0 }}</strong>
@@ -111,7 +111,7 @@ const unreadText = computed(() => (unreadCount.value > 99 ? '99+' : String(unrea
                 </div>
                 <div v-if="features.inviteRebate" class="user-profile-stat">
                   <strong>{{ formatAmount(info?.rebateAmount) }}</strong>
-                  <span>返利砖石</span>
+                  <span>返利积分</span>
                 </div>
               </div>
             </nuxt-link>
@@ -152,7 +152,7 @@ const unreadText = computed(() => (unreadCount.value > 99 ? '99+' : String(unrea
                   </svg>
                 </span>
                 <span class="user-menu-label">我的钱包</span>
-                <span class="user-menu-value">{{ formatAmount(info?.balance) }} 砖石</span>
+                <span class="user-menu-value">{{ formatAmount(info?.balance) }} 金额</span>
                 <van-icon name="arrow" class="user-menu-arrow"/>
               </nuxt-link>
 

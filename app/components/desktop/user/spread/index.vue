@@ -107,7 +107,7 @@ useHead({
         <div class="spread-hero__main">
           <div class="spread-hero__info">
             <h2 class="spread-hero__title">邀请好友下单</h2>
-            <p class="spread-hero__sub">邀请下单返砖石 {{ info?.rebatePercentage ?? 0 }}%</p>
+            <p class="spread-hero__sub">邀请下单返积分 {{ info?.rebatePercentage ?? 0 }}%</p>
             <p class="spread-hero__desc">有渠道可联系站长提升返利比例哦</p>
           </div>
           <div class="spread-hero__qr">
@@ -153,9 +153,9 @@ useHead({
       <section class="spread-wallet-card">
         <div class="spread-wallet-card__head">
           <div>
-            <span class="spread-wallet-card__label">我的返利砖石</span>
+            <span class="spread-wallet-card__label">我的返利积分</span>
             <div class="spread-wallet-card__amount">
-              {{ formatAmount(info?.rebateAmount) }}<small>砖石</small>
+              {{ formatAmount(info?.rebateAmount) }}<small>积分</small>
             </div>
           </div>
           <span class="spread-wallet-card__badge">返利账户</span>
@@ -183,7 +183,7 @@ useHead({
               <path d="M4 8h14M14 4l4 4-4 4"/>
               <path d="M20 16H6M10 12l-4 4 4 4"/>
             </svg>
-            砖石转余额
+            积分划转到金额
           </button>
           <button type="button" class="spread-action spread-action--ghost" @click="submitWithdrawal">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
@@ -191,7 +191,7 @@ useHead({
               <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/>
               <path d="M5 19h14"/>
             </svg>
-            提现砖石
+            积分提现
           </button>
         </div>
       </section>

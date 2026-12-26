@@ -181,7 +181,7 @@ const onSubmit = () => {
       switch (d.paymentType) {
         case 'balance':
           memberStore.fetchMemberInfo().finally(() => {
-            showNotify({ type: 'success', message: '使用砖石支付成功！' });
+            showNotify({ type: 'success', message: '使用金额支付成功！' });
           });
           break;
         default:
@@ -265,11 +265,11 @@ const onOpenConfirm = () => {
               </span>
               <div class="package-price">
                 <span class="package-price__value">{{ formatAmount(item.price) }}</span>
-                <span class="package-price__unit">砖石</span>
+                <span class="package-price__unit">金额</span>
               </div>
               <div class="package-cost">
                 <template v-if="packageSaving(item) > 0">
-                  <del>{{ formatAmount(item.costPrice) }} 砖石</del>
+                  <del>{{ formatAmount(item.costPrice) }} 金额</del>
                   <span class="package-saving">
                     省 {{ formatAmount(packageSaving(item)) }}
                   </span>
@@ -347,7 +347,7 @@ const onOpenConfirm = () => {
           <div class="member-payment-summary__price">
             <span class="member-payment-summary__label">应付金额</span>
             <strong class="member-payment-summary__amount">
-              {{ selectedPrice }}<small>砖石</small>
+              {{ selectedPrice }}<small>金额</small>
             </strong>
           </div>
         </div>

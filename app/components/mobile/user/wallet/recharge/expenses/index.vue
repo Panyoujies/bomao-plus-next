@@ -73,7 +73,7 @@
               <div class="expense-card__time">{{ formatDateTime(item.createTime) }}</div>
             </div>
             <div class="expense-card__amount">
-              <span class="expense-card__sign">-</span>{{ formatAmount(item.money) }}<small>砖石</small>
+              <span class="expense-card__sign">-</span>{{ formatAmount(item.money) }}<small>金额</small>
             </div>
           </div>
 
@@ -91,7 +91,7 @@
             <div class="info-cell info-cell--right">
               <span class="info-cell__label">消费后余额</span>
               <span class="info-cell__value info-cell__value--strong">
-                {{ formatAmount(item.balance) }} 砖石
+                {{ formatAmount(item.balance) }} 金额
               </span>
             </div>
           </div>
@@ -142,7 +142,7 @@ const errorMessage = ref('');
 const paymentInfo = (type?: string) => getNameAndColor(type || '');
 
 const paymentName = (type?: string) =>
-  paymentInfo(type)?.name || type || '砖石支付';
+  paymentInfo(type)?.name || type || '金额支付';
 
 const paymentColor = (type?: string) =>
   paymentInfo(type)?.color || 'var(--bomaos-color-primary)';

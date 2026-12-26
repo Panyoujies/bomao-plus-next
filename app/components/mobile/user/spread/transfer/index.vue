@@ -28,17 +28,17 @@
           </svg>
         </div>
         <div class="transfer-header__text">
-          <h3>划转砖石到余额</h3>
-          <p>砖石与余额 1:1 划转，提交后自动完成</p>
+          <h3>积分划转到金额</h3>
+          <p>积分与金额 1:1 划转，提交后自动完成</p>
         </div>
       </div>
 
       <div class="transfer-body">
         <div class="transfer-balance-card">
           <div>
-            <span class="transfer-balance-card__label">可划转砖石</span>
+            <span class="transfer-balance-card__label">可划转积分</span>
             <div class="transfer-balance-card__value">
-              {{ formatAmount(maxTransfer) }}<small>砖石</small>
+              {{ formatAmount(maxTransfer) }}<small>积分</small>
             </div>
           </div>
           <button
@@ -54,7 +54,7 @@
         <van-form class="transfer-form" @submit="onSubmit">
           <div class="transfer-field">
             <label class="transfer-label">
-              划转砖石<span class="transfer-required">*</span>
+              划转积分<span class="transfer-required">*</span>
             </label>
             <van-field
                 v-model="moneyInput"
@@ -63,7 +63,7 @@
                 inputmode="decimal"
                 class="bomaos-vant-field"
                 :border="false"
-                placeholder="请输入要划转的砖石"
+                placeholder="请输入要划转的积分"
                 :error-message="moneyError"
                 @update:model-value="onMoneyInput"
                 @blur="onBlurMoney"
@@ -76,11 +76,11 @@
                 </svg>
               </template>
               <template #right-icon>
-                <span class="transfer-unit">砖石</span>
+                <span class="transfer-unit">积分</span>
               </template>
             </van-field>
             <div class="transfer-available">
-              可用砖石：{{ formatAmount(maxTransfer) }} 砖石
+              可用积分：{{ formatAmount(maxTransfer) }} 积分
             </div>
           </div>
 
@@ -90,7 +90,7 @@
               <circle cx="12" cy="12" r="9"/>
               <path d="M12 11v5M12 8h.01"/>
             </svg>
-            <span>砖石与余额 1:1 划转，可将任意数量的砖石划转到账户余额，提交后自动完成。</span>
+            <span>积分与金额 1:1 划转，可将任意数量的积分划转为金额，提交后自动完成。</span>
           </div>
         </van-form>
       </div>
@@ -161,14 +161,14 @@ const moneyError = ref<string>('');
 const validateMoney = (): string => {
   const raw = String(moneyInput.value ?? '').trim();
   if (!raw || form.money === undefined || form.money === null) {
-    return '请输入要划转的砖石';
+    return '请输入要划转的积分';
   }
   const amount = Number(form.money);
   if (!Number.isFinite(amount) || amount <= 0) {
-    return '划转砖石必须大于0';
+    return '划转积分必须大于0';
   }
   if (amount > maxTransfer.value) {
-    return '划转砖石不能超过可用砖石';
+    return '划转积分不能超过可用积分';
   }
   return '';
 };
@@ -200,7 +200,7 @@ const fillAll = () => {
  */
 const submitLoading = ref<boolean>(false);
 
-/* 提交需要划转的砖石 */
+/* 提交需要划转的积分 */
 const onSubmit = () => {
   if (submitLoading.value) return;
   const error = validateMoney();

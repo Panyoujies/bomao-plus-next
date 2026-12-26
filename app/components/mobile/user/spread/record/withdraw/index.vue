@@ -26,7 +26,7 @@ const formatDateTime = (value?: string | null) => {
 const isTransfer = (item: WithdrawRecord) =>
   item.withdrawType === '划转' ||
   item.summary === '积分转金币' ||
-  item.summary === '砖石划转';
+  item.summary === '积分划转';
 
 const statusKey = (item: WithdrawRecord) => {
   if (isTransfer(item)) return 'transfer';
@@ -44,7 +44,10 @@ const statusText = (item: WithdrawRecord) => {
 
 const noteText = (item: WithdrawRecord) => {
   const text = item.remark || item.summary || '';
-  if (isTransfer(item) && text === '砖石划转') {
+  if (
+    isTransfer(item) &&
+    (text === '积分转金币' || text === '积分划转')
+  ) {
     return '';
   }
   return text;
@@ -138,7 +141,7 @@ onMounted(() => {
         </div>
         <p class="records-empty__title">{{ errorMessage ? '加载失败' : '暂无划转或提现记录' }}</p>
         <p class="records-empty__desc">
-          {{ errorMessage || '砖石划转与提现记录会显示在这里' }}
+          {{ errorMessage || '积分划转与提现记录会显示在这里' }}
         </p>
         <van-button
             v-if="errorMessage"
@@ -175,14 +178,14 @@ onMounted(() => {
               <div class="withdraw-card__main">
                 <div class="withdraw-card__title-row">
                   <span class="withdraw-card__title">
-                    {{ isTransfer(item) ? '砖石转余额' : '提现砖石' }}
+                    {{ isTransfer(item) ? '积分划转到金额' : '提现积分' }}
                   </span>
                   <span class="status-pill">{{ statusText(item) }}</span>
                 </div>
                 <div class="withdraw-card__time">{{ formatDateTime(item.createTime) }}</div>
               </div>
               <div class="withdraw-card__amount">
-                {{ formatAmount(item.money) }}<small>砖石</small>
+                {{ formatAmount(item.money) }}<small>积分</small>
               </div>
             </div>
 
@@ -192,7 +195,7 @@ onMounted(() => {
                   {{ isTransfer(item) ? '转入账户' : '收款账号' }}
                 </span>
                 <span class="info-cell__value">
-                  {{ item.account || (isTransfer(item) ? '砖石账户' : '-') }}
+                  {{ isTransfer(item) ? '金额账户' : (item.account || '-') }}
                 </span>
                 <span v-if="!isTransfer(item) && item.username" class="info-cell__sub">
                   {{ item.username }}
@@ -203,14 +206,14 @@ onMounted(() => {
                   {{ isTransfer(item) ? '到账金额' : '实际到账' }}
                 </span>
                 <span class="info-cell__value info-cell__value--strong">
-                  {{ formatAmount(isTransfer(item) ? (item.actualMoney ?? item.money) : item.actualMoney) }} 砖石
+                  {{ formatAmount(isTransfer(item) ? (item.actualMoney ?? item.money) : item.actualMoney) }} 金额
                 </span>
               </div>
             </div>
 
             <div v-if="!isTransfer(item)" class="withdraw-card__fee">
               <span>手续费</span>
-              <span>{{ formatAmount(item.withdrawFee) }} 砖石</span>
+              <span>{{ formatAmount(item.withdrawFee) }} 积分</span>
             </div>
 
             <div v-if="noteText(item)" class="withdraw-card__note">

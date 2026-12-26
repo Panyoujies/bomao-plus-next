@@ -153,14 +153,14 @@ onMounted(() => {
 
             <div class="rebate-card__amount-row">
               <div class="amount-cell">
-                <span class="amount-label">返利砖石</span>
+                <span class="amount-label">返利积分</span>
                 <strong class="amount-value amount-value--primary">
-                  <template v-if="item.status === 1">+</template>{{ formatAmount(item.brokerage) }}<small>砖石</small>
+                  <template v-if="item.status === 1">+</template>{{ formatAmount(item.brokerage) }}<small>积分</small>
                 </strong>
               </div>
               <div class="amount-cell amount-cell--right">
                 <span class="amount-label">订单金额</span>
-                <strong class="amount-value">{{ formatAmount(item.money) }}<small>砖石</small></strong>
+                <strong class="amount-value">{{ formatAmount(item.money) }}<small>金额</small></strong>
               </div>
             </div>
 

@@ -35,7 +35,9 @@ import {formatAmount} from "@/utils/common-util";
  * 表格列配置
  */
 const isTransfer = (record: WithdrawRecord) =>
-  record.withdrawType === "划转" || record.summary === "积分转金币";
+  record.withdrawType === "划转" ||
+  record.summary === "积分转金币" ||
+  record.summary === "积分划转";
 
 const statusText = (record: WithdrawRecord) => {
   if (isTransfer(record)) return "划转成功";
@@ -46,7 +48,7 @@ const statusText = (record: WithdrawRecord) => {
 
 const columns = [
   {
-    title: "提现类型",
+    title: "类型",
     dataIndex: "withdrawType",
     key: "withdrawType",
     width: 90,
@@ -58,7 +60,8 @@ const columns = [
     key: "account",
     width: 90,
     ellipsis: true,
-    scopedSlots: { customRender: "account" },
+    customRender: ({ text, record }) =>
+      isTransfer(record) ? "金额账户" : text || "-",
   },
   {
     title: "消耗积分",
@@ -69,7 +72,7 @@ const columns = [
     customRender: ({text}) => formatAmount(text),
   },
   {
-    title: "手续花费",
+    title: "手续费",
     dataIndex: "withdrawFee",
     key: "withdrawFee",
     width: 90,
@@ -77,7 +80,7 @@ const columns = [
     customRender: ({text}) => formatAmount(text),
   },
   {
-    title: "实际到账",
+    title: "到账金额",
     dataIndex: "actualMoney",
     key: "actualMoney",
     width: 90,

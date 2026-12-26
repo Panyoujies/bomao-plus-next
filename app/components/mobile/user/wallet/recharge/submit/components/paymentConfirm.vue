@@ -159,14 +159,14 @@ onUnmounted(() => {
             {{ methodInfo?.name || '支付宝' }} 扫码支付
           </div>
           <div class="qr-card__amount">
-            {{ totalAmountText }} <small>砖石</small>
+            {{ totalAmountText }} <small>金额</small>
           </div>
         </div>
 
         <div v-else class="confirm-amount-card">
-          <span class="confirm-amount-card__label">充值砖石</span>
+          <span class="confirm-amount-card__label">充值金额</span>
           <div class="confirm-amount-card__value">
-            {{ totalAmountText }} <small>砖石</small>
+            {{ totalAmountText }} <small>金额</small>
           </div>
           <div v-if="methodInfo?.name" class="confirm-amount-card__method">
             <img v-if="methodInfo?.icon" :src="methodInfo.icon" alt=""/>

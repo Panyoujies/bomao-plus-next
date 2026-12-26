@@ -29,17 +29,17 @@
             </svg>
           </div>
           <div class="withdraw-header__text">
-            <h3>提现砖石</h3>
-            <p>最低 {{ formatAmount(minWithdraw) }} 砖石起提，手续费 {{ setting.withdrawRatio ?? 0 }}%</p>
+            <h3>提现积分</h3>
+            <p>最低 {{ formatAmount(minWithdraw) }} 积分起提，手续费 {{ setting.withdrawRatio ?? 0 }}%</p>
           </div>
         </div>
 
         <div class="withdraw-body">
           <div class="withdraw-balance-card">
             <div>
-              <span class="withdraw-balance-card__label">可提现砖石</span>
+              <span class="withdraw-balance-card__label">可提现积分</span>
               <div class="withdraw-balance-card__value">
-                {{ formatAmount(maxWithdraw) }}<small>砖石</small>
+                {{ formatAmount(maxWithdraw) }}<small>积分</small>
               </div>
             </div>
             <button
@@ -59,14 +59,14 @@
               <path d="M12 11v5M12 8h.01"/>
             </svg>
             <span>
-              砖石满 {{ formatAmount(minWithdraw) }} 才可提现，提现手续费：{{ setting.withdrawRatio ?? 0 }}%，请认真填写收款信息，提交申请后必须联系客服确认收款选项，否则不处理提现请求。
+              积分满 {{ formatAmount(minWithdraw) }} 才可提现，提现手续费：{{ setting.withdrawRatio ?? 0 }}%，提现积分扣除手续费后作为金额发放，请认真填写收款信息，提交申请后必须联系客服确认收款选项，否则不处理提现请求。
             </span>
           </div>
 
           <van-form class="withdraw-form" @submit="onSubmit">
             <div class="withdraw-field">
               <label class="withdraw-label">
-                提现砖石<span class="withdraw-required">*</span>
+                提现积分<span class="withdraw-required">*</span>
               </label>
               <van-field
                   v-model="moneyInput"
@@ -75,7 +75,7 @@
                   inputmode="decimal"
                   class="bomaos-vant-field"
                   :border="false"
-                  placeholder="请输入要提现的砖石"
+                  placeholder="请输入要提现的积分"
                   :error-message="moneyError"
                   @update:model-value="onMoneyInput"
                   @blur="onBlurMoney"
@@ -88,17 +88,17 @@
                   </svg>
                 </template>
                 <template #right-icon>
-                  <span class="withdraw-unit">砖石</span>
+                  <span class="withdraw-unit">积分</span>
                 </template>
               </van-field>
               <div class="withdraw-fee-preview">
                 <div class="withdraw-fee-cell">
                   <span>手续费</span>
-                  <strong>{{ formatAmount(feePreview) }} 砖石</strong>
+                  <strong>{{ formatAmount(feePreview) }} 积分</strong>
                 </div>
                 <div class="withdraw-fee-cell withdraw-fee-cell--right">
                   <span>实际到账</span>
-                  <strong class="is-primary">{{ formatAmount(actualPreview) }} 砖石</strong>
+                  <strong class="is-primary">{{ formatAmount(actualPreview) }} 金额</strong>
                 </div>
               </div>
             </div>
@@ -289,17 +289,17 @@ const usernameError = ref<string>('');
 const validateMoney = (): string => {
   const raw = String(moneyInput.value ?? '').trim();
   if (!raw || form.money === undefined || form.money === null) {
-    return '请输入提现砖石';
+    return '请输入提现积分';
   }
   const amount = Number(form.money);
   if (!Number.isFinite(amount) || amount <= 0) {
-    return '提现砖石必须大于0';
+    return '提现积分必须大于0';
   }
   if (amount < minWithdraw.value) {
-    return `提现砖石不能低于${minWithdraw.value}`;
+    return `提现积分不能低于${minWithdraw.value}`;
   }
   if (amount > maxWithdraw.value) {
-    return '提现砖石不能超过可用砖石';
+    return '提现积分不能超过可用积分';
   }
   return '';
 };
@@ -343,7 +343,7 @@ const onBlurUsername = () => {
 
 const fillAll = () => {
   if (!Number.isFinite(maxWithdraw.value) || maxWithdraw.value <= 0) {
-    showToast('暂无可提现砖石');
+    showToast('暂无可提现积分');
     return;
   }
   form.money = maxWithdraw.value;

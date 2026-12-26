@@ -112,7 +112,7 @@ onUnmounted(() => {
             :icon="getNameAndColor(paymentResult?.paymentType as string).icon"
         />
         <div style="margin-left: 15px">
-          <div class="price" style="font-size: 20px; margin-bottom: 10px">金币：¥ {{ Number(paymentResult?.totalAmount ?? 0).toFixed(2) }}</div>
+          <div class="price" style="font-size: 20px; margin-bottom: 10px">金额：¥ {{ Number(paymentResult?.totalAmount ?? 0).toFixed(2) }}</div>
           <div class="text-slate-400" style="font-size: 15px">
             请使用
             <span :style="{ color: getNameAndColor(paymentResult?.paymentType as string).color }">
@@ -125,7 +125,7 @@ onUnmounted(() => {
       <a-divider v-if="paymentResult.paymentType === 'alipay'"  style="margin: 15px 0"/>
       <div class="weui-form-preview__hd">
         <div class="weui-form-preview__item">
-          <label class="weui-form-preview__label">充值金币</label>
+          <label class="weui-form-preview__label">充值金额</label>
           <em class="weui-form-preview__value">￥ {{ Number(paymentResult.totalAmount ?? 0).toFixed(2) }}</em>
         </div>
       </div>

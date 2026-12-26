@@ -129,7 +129,7 @@ onUnmounted(() => {
         <div class="payment-qr-info">
           <span class="payment-qr-label">扫码支付</span>
           <strong class="payment-qr-amount">
-            {{ formatAmount(paymentResult?.totalAmount) }}<small>砖石</small>
+            {{ formatAmount(paymentResult?.totalAmount) }}<small>金额</small>
           </strong>
           <p>
             请使用
@@ -142,7 +142,7 @@ onUnmounted(() => {
       <div class="payment-summary-card">
         <div class="payment-summary-row payment-summary-row--amount">
           <span>应付金额</span>
-          <strong>{{ formatAmount(paymentResult?.totalAmount) }}<small>砖石</small></strong>
+          <strong>{{ formatAmount(paymentResult?.totalAmount) }}<small>金额</small></strong>
         </div>
         <div class="payment-summary-row">
           <span>订单号</span>

@@ -56,6 +56,9 @@ export interface StoreSetting {
   // 前台商品列表样式：0列表，1宫格
   productListStyle?: number;
 
+  // PC端前台容器宽度（px）
+  pcContainerWidth?: number;
+
   // 是否开启商品评价
   enableProductReview?: number;
 

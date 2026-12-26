@@ -76,13 +76,13 @@ const openQrcodePayment = (value: PaymentResult) => {
               <path d="M3 10h18"/>
               <circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none"/>
             </svg>
-            我的砖石
+            我的金额
           </span>
         </div>
 
         <div class="balance__amount">
           <span class="balance__value">{{ formatAmount(info?.balance) }}</span>
-          <span class="balance__unit">砖石</span>
+          <span class="balance__unit">金额</span>
         </div>
 
         <div class="balance__actions">
@@ -92,7 +92,7 @@ const openQrcodePayment = (value: PaymentResult) => {
               <circle cx="12" cy="12" r="9"/>
               <path d="M12 8v8M8 12h8"/>
             </svg>
-            充值砖石
+            充值余额
           </button>
           <button v-if="features.cardExchange" type="button" class="wallet-action wallet-action--ghost" @click="onExchange">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"

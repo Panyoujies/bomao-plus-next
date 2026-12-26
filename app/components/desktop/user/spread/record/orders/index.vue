@@ -84,7 +84,7 @@ const columns = [
     align: "center",
   },
   {
-    title: "积分",
+    title: "返利积分",
     dataIndex: "brokerage",
     key: "brokerage",
     width: 70,

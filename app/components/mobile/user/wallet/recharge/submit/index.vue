@@ -80,14 +80,14 @@ const syncMoneyInput = () => {
 
 const validateMoney = (): string => {
   if (form.money === undefined || form.money === null || Number.isNaN(Number(form.money))) {
-    return '请输入充值砖石数量';
+    return '请输入充值金额';
   }
   const value = Number(form.money);
   if (value < minMoney.value) {
-    return `砖石不能小于 ${minMoney.value}`;
+    return `金额不能小于 ${minMoney.value}`;
   }
   if (value > maxMoney.value) {
-    return `砖石不能超过 ${maxMoney.value}`;
+    return `金额不能超过 ${maxMoney.value}`;
   }
   return '';
 };
@@ -235,7 +235,7 @@ watch(() => props.visible, (visible) => {
           </svg>
         </div>
         <div class="recharge-header__text">
-          <h3 class="recharge-header__title">充值砖石</h3>
+          <h3 class="recharge-header__title">充值金额</h3>
           <p class="recharge-header__desc">选择支付方式并输入充值数量</p>
         </div>
       </div>
@@ -252,7 +252,7 @@ watch(() => props.visible, (visible) => {
           <div class="recharge-notice__text">
             <div class="recharge-notice__title">充值说明</div>
             <p>
-              砖石与支付金额 1:1，微信支付可能延迟到账。本弹窗输入的数量单位为砖石，选择数字货币支付后，跳转支付页面将显示按实时汇率计算的数字货币数量，转账时必须按照该数量进行，否则无法自动到账。砖石不可提现或转让，请按需充值。
+              金额与人民币 1:1，微信支付可能延迟到账。本弹窗输入的金额单位为元，选择数字货币支付后，跳转支付页面将显示按实时汇率计算的数字货币数量，转账时必须按照该数量进行，否则无法自动到账。金额不可提现或转让，请按需充值。
             </p>
           </div>
         </div>
@@ -295,7 +295,7 @@ watch(() => props.visible, (visible) => {
 
           <div class="field-block">
             <label class="field-label">
-              充值砖石<span class="field-required">*</span>
+              充值金额<span class="field-required">*</span>
             </label>
             <van-field
                 v-model="moneyInput"
@@ -303,7 +303,7 @@ watch(() => props.visible, (visible) => {
                 inputmode="decimal"
                 class="bomaos-vant-field"
                 :border="false"
-                placeholder="请输入要充值的砖石数量"
+                placeholder="请输入要充值的金额"
                 :error-message="moneyError"
                 @update:model-value="onMoneyInput"
                 @blur="onBlurMoney"
@@ -316,7 +316,7 @@ watch(() => props.visible, (visible) => {
                 </svg>
               </template>
               <template #right-icon>
-                <span class="field-unit">砖石</span>
+                <span class="field-unit">金额</span>
               </template>
             </van-field>
 
@@ -334,7 +334,7 @@ watch(() => props.visible, (visible) => {
             </div>
 
             <div class="amount-range">
-              单笔充值范围：{{ minMoney }} - {{ maxMoney }} 砖石
+              单笔充值范围：{{ minMoney }} - {{ maxMoney }} 元
             </div>
           </div>
         </div>
@@ -343,7 +343,7 @@ watch(() => props.visible, (visible) => {
                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m5 12 4.5 4.5L19 7"/>
           </svg>
-          支付完成后，砖石将自动到账
+          支付完成后，金额将自动到账
         </p>
       </div>
 

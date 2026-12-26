@@ -15,7 +15,7 @@
       <van-divider />
       <div style="margin: 20px">
         <n-alert :show-icon="false" type="warning">
-          积分满{{ minWithdraw }}才可提现，提现手续费：{{ setting.withdrawRatio ?? 0 }}%，请认真填写收款信息，提交申请后必须联系客服确认收款选项，否则不处理提现请求。
+          积分满{{ minWithdraw }}才可提现，提现手续费：{{ setting.withdrawRatio ?? 0 }}%，提现积分扣除手续费后作为金额发放，请认真填写收款信息，提交申请后必须联系客服确认收款选项，否则不处理提现请求。
         </n-alert>
         <n-form
             ref="formRef"
@@ -39,7 +39,7 @@
             </n-input-number>
           </n-form-item>
           <div style="margin: -8px 0 14px; color: var(--bomaos-text-color); font-size: 12px;">
-            手续费 {{ feePreview.toFixed(2) }}，实际到账 {{ actualPreview.toFixed(2) }}
+            手续费 {{ feePreview.toFixed(2) }} 积分，实际到账 {{ actualPreview.toFixed(2) }} 金额
           </div>
           <n-form-item label="选择收款类型" path="withdrawType">
             <n-select

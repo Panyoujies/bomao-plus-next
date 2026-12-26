@@ -76,7 +76,7 @@ const onDone = () => {
         <div class="member-confirm__row member-confirm__row--price">
           <span class="member-confirm__label">应付金额</span>
           <strong class="member-confirm__price">
-            {{ formatAmount(agentPackage?.price) }}<small>砖石</small>
+            {{ formatAmount(agentPackage?.price) }}<small>金额</small>
           </strong>
         </div>
       </div>

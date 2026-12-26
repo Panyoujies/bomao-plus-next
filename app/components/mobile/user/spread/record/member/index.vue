@@ -154,7 +154,7 @@ onMounted(() => {
               <div class="summary-cell summary-cell--right">
                 <span class="summary-label">累计返利</span>
                 <strong class="summary-value summary-value--primary">
-                  +{{ formatAmount(item.totalRebateAmount) }} <small>砖石</small>
+                  +{{ formatAmount(item.totalRebateAmount) }} <small>积分</small>
                 </strong>
               </div>
             </div>
