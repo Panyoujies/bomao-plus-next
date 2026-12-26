@@ -13,6 +13,17 @@
 ## 官网体验
 [https://bomaos.com/download](https://bomaos.com/download)
 
+## 部署与授权
+
+> 本项目为 **Bomaos Plus 独立部署授权版**：授权端服务端程序（Linux 编译版）+ 商城前台构建产物（PC + 手机 H5）+ 内嵌管理后台。一个授权码绑定一台服务端设备，激活后即可上线。
+
+| 内容 | 地址 |
+| --- | --- |
+| 部署教程（宝塔面板） | [https://bomaos.com/post/1](https://bomaos.com/post/1) |
+| 授权购买 | [https://bomaos.com/product/27a180990cf9b3a1](https://bomaos.com/product/27a180990cf9b3a1) |
+
+部署教程涵盖服务器与域名准备、宝塔面板环境（Nginx、MySQL 8、Redis、Node.js）、Go 后端（含管理后台，端口 `8081`）与 Nuxt 商城前台（端口 `3000`）的分开部署、Nginx 反向代理配置以及授权激活流程。
+
 ## 界面预览
 
 ### 桌面端
@@ -306,6 +317,8 @@ node --env-file=.env .output/server/index.mjs
 - **IndexNow**：提供 `/indexnow-key.txt` 与 `POST /api/indexnow/submit`，支持主站与分销站点。
 
 ## 构建与部署
+
+> 完整生产部署步骤（宝塔面板、Nginx、MySQL、Redis、域名解析、授权激活）见 [宝塔面板部署教程](https://bomaos.com/post/1)。
 
 ```bash
 # 生产构建
