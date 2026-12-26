@@ -13,6 +13,52 @@
 ## 官网体验
 [https://bomaos.com/download](https://bomaos.com/download)
 
+## 界面预览
+
+### 桌面端
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/desktop/home.png" alt="桌面端首页" width="100%"></td>
+    <td><img src="docs/screenshots/desktop/product-detail.png" alt="桌面端商品详情" width="100%"></td>
+    <td><img src="docs/screenshots/desktop/user-profile.png" alt="桌面端个人中心" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center">首页</td>
+    <td align="center">商品详情</td>
+    <td align="center">个人中心</td>
+  </tr>
+</table>
+
+### 移动端
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/mobile/home.png" alt="移动端首页" width="200"></td>
+    <td><img src="docs/screenshots/mobile/product-detail.png" alt="移动端商品详情" width="200"></td>
+    <td><img src="docs/screenshots/mobile/checkout.png" alt="移动端确认订单" width="200"></td>
+    <td><img src="docs/screenshots/mobile/orders.png" alt="移动端我的订单" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center">首页</td>
+    <td align="center">商品详情</td>
+    <td align="center">确认订单</td>
+    <td align="center">我的订单</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/mobile/user-center.png" alt="移动端个人中心" width="200"></td>
+    <td><img src="docs/screenshots/mobile/profile.png" alt="移动端个人资料" width="200"></td>
+    <td><img src="docs/screenshots/mobile/help.png" alt="移动端帮助中心" width="200"></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center">个人中心</td>
+    <td align="center">个人资料</td>
+    <td align="center">帮助中心</td>
+    <td></td>
+  </tr>
+</table>
+
 ## 配套项目
 
 | 项目 | 说明 |
@@ -148,6 +194,7 @@ bomao-plus-nuxt4/
 │   └── utils/catalog.ts     # 服务端数据聚合工具
 ├── shared/                  # 前后端共用纯函数（SEO、商品报价）
 ├── public/                  # favicon、支付图标、静态图片
+├── docs/screenshots/        # README 界面预览截图（desktop / mobile）
 ├── .env.example             # 环境变量示例（含运行时配置）
 ├── nuxt.config.ts
 └── package.json
