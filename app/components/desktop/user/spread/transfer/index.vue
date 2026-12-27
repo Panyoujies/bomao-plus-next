@@ -10,11 +10,11 @@
       :on-update:show="updateVisible"
       :z-index="1000"
   >
-    <h3 style="margin-left: 20px; margin-top: 18px;">划转积分到金额</h3>
+    <h3 style="margin-left: 20px; margin-top: 18px;">积分划转到金额</h3>
     <van-divider />
     <div style="margin: 20px">
       <n-alert :show-icon="false" type="warning">
-        积分:金额=1:1，可将任意数量的积分划转为金额，提交划转请求后自动完成。
+        积分与金额 1:1 划转，可将任意数量的积分划转为金额，提交划转请求后自动完成。
       </n-alert>
       <n-form
           ref="formRef"
@@ -114,7 +114,7 @@ const rules = reactive({
  */
 const submitLoading = ref<boolean>(false);
 
-/* 提交需要划转的金额 */
+/* 提交需要划转的积分 */
 const onSubmit = () => {
   if (submitLoading.value) return;
   submitLoading.value = true;

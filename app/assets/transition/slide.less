@@ -29,3 +29,82 @@
   opacity: 0;
   transform: translateX(20px);
 }
+
+/* iOS 风格页面转场：前进 push / 返回 pop */
+.ios-push-enter-active,
+.ios-push-leave-active,
+.ios-pop-enter-active,
+.ios-pop-leave-active {
+  position: absolute;
+  top: var(--mobile-header-height, 56px);
+  left: 0;
+  width: 100%;
+  min-height: calc(100% - var(--mobile-header-height, 56px));
+  background-color: var(--bomaos-back, #f5f5f5);
+  transition:
+    transform 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    filter 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+/* 上层页面：新进入页 / 返回时滑出的当前页 */
+.ios-push-enter-active,
+.ios-pop-leave-active {
+  z-index: 2;
+  box-shadow: -12px 0 28px rgba(0, 0, 0, 0.16);
+}
+
+/* 下层页面：被覆盖的旧页 / 返回时恢复的上一页 */
+.ios-push-leave-active,
+.ios-pop-enter-active {
+  z-index: 1;
+}
+
+/* 前进：新页从右向左滑入，旧页向左视差退后并轻微变暗 */
+.ios-push-enter-from {
+  transform: translate3d(100%, 0, 0);
+}
+
+.ios-push-enter-to {
+  transform: translate3d(0, 0, 0);
+}
+
+.ios-push-leave-from {
+  transform: translate3d(0, 0, 0);
+  filter: brightness(1);
+}
+
+.ios-push-leave-to {
+  transform: translate3d(-30%, 0, 0);
+  filter: brightness(0.92);
+}
+
+/* 返回：当前页从左向右滑出，上一页从左侧视差恢复 */
+.ios-pop-leave-from {
+  transform: translate3d(0, 0, 0);
+}
+
+.ios-pop-leave-to {
+  transform: translate3d(100%, 0, 0);
+}
+
+.ios-pop-enter-from {
+  transform: translate3d(-30%, 0, 0);
+  filter: brightness(0.92);
+}
+
+.ios-pop-enter-to {
+  transform: translate3d(0, 0, 0);
+  filter: brightness(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-push-enter-active,
+  .ios-push-leave-active,
+  .ios-pop-enter-active,
+  .ios-pop-leave-active {
+    transition: none;
+  }
+}

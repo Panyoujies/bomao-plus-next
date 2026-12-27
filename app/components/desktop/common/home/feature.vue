@@ -69,7 +69,7 @@ const nextSlide = () => {
             <div class="review-header">
               <div class="user-info">
                 <img
-                    :src="review.avatar || '/assets/images/avatars/avatar1.jpeg'"
+                    :src="review.avatar || '/assets/images/avatar.svg'"
                     :alt="review.username"
                     class="user-avatar"
                 >

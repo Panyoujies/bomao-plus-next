@@ -1,4 +1,8 @@
 <script setup lang="ts">
+definePageMeta({
+  middleware: ['mobile-home-carousel']
+});
+
 const { $isMobile } = useNuxtApp();
 
 const route = useRoute();
@@ -11,18 +15,15 @@ if (sid) {
   token.value = sid as string;
 }
 
-// 只加载当前设备需要的首页组件，避免桌面端同时下载移动端首页及其子组件
-const isMobile = $isMobile();
-const HomeView = defineAsyncComponent(() =>
-    isMobile
-        ? import("~/components/mobile/home/index.vue")
-        : import("~/components/desktop/home/index.vue")
-);
+// 设备判断保持响应式：Telegram 小程序客户端在 hydration 后会强制切换为移动端
+const isMobile = computed(() => $isMobile());
+const MobileHomeView = defineAsyncComponent(() => import("~/components/mobile/home/index.vue"));
+const DesktopHomeView = defineAsyncComponent(() => import("~/components/desktop/home/index.vue"));
 </script>
 
 <template>
-  <div>
-    <HomeView/>
+  <div :class="{ 'mobile-page-body': isMobile }">
+    <component :is="isMobile ? MobileHomeView : DesktopHomeView"/>
   </div>
 </template>
 

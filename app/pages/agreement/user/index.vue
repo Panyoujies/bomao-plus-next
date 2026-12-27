@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import {useSettingStore} from "~/store/useSettingStore";
+import type {StoreSetting} from "~/api/settings/store-setting/model";
+
+definePageMeta({ mobilePageTitle: '用户协议' });
 
 const setting = useSettingStore().setting as StoreSetting;
-
 </script>
 
 <template>
-  <div class="container">
-    <div style="margin: 15px 0; min-height: calc(100vh - 461px)">
+  <div class="container mobile-page-body">
+    <div class="agreement-wrap">
       <n-card
           :bordered="false"
           :segmented="{
@@ -24,5 +26,8 @@ const setting = useSettingStore().setting as StoreSetting;
 </template>
 
 <style scoped lang="less">
-
+.agreement-wrap {
+  margin: 15px 0;
+  min-height: calc(100vh - 461px);
+}
 </style>

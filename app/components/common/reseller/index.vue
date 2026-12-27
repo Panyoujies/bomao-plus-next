@@ -6,6 +6,13 @@ import type { ResellerProfileSnapshot } from '~/api/reseller/model';
 import { resellerProfileStatusMap } from '~/utils/reseller';
 import { useSettingStore } from '~/store/useSettingStore';
 
+withDefaults(
+  defineProps<{
+    mobile?: boolean;
+  }>(),
+  { mobile: false }
+);
+
 const message = useMessage();
 const token = useCookie('token');
 // 在顶层 await 之前调用，保证拿得到 Nuxt 上下文
@@ -119,7 +126,7 @@ const load = async () => {
 </script>
 
 <template>
-  <div>
+  <div :class="{ 'reseller-console--mobile': mobile }">
     <n-card :bordered="false" :segmented="{
                 content: true,
                 footer: 'soft'
@@ -189,6 +196,16 @@ const load = async () => {
       >
         分销商功能暂未开放，请联系平台管理员。
       </n-alert>
+
+      <nav v-if="mobile && isActive" class="m-console-grid m-console-menu" aria-label="分销功能">
+        <button type="button" class="m-console-grid__item" :class="{ 'is-active': activeTab === 'dashboard' }" @click="activeTab = 'dashboard'">工作台</button>
+        <button type="button" class="m-console-grid__item" :class="{ 'is-active': activeTab === 'apply' }" @click="activeTab = 'apply'">申请入驻</button>
+        <button type="button" class="m-console-grid__item" :class="{ 'is-active': activeTab === 'domains' }" @click="activeTab = 'domains'">分销域名</button>
+        <button type="button" class="m-console-grid__item" :class="{ 'is-active': activeTab === 'site' }" @click="activeTab = 'site'">站点装修</button>
+        <button type="button" class="m-console-grid__item" :class="{ 'is-active': activeTab === 'products' }" @click="activeTab = 'products'">商品定价</button>
+        <button type="button" class="m-console-grid__item" :class="{ 'is-active': activeTab === 'orders' }" @click="activeTab = 'orders'">销售订单</button>
+        <button type="button" class="m-console-grid__item" :class="{ 'is-active': activeTab === 'finance' }" @click="activeTab = 'finance'">财务提现</button>
+      </nav>
 
       <n-tabs v-if="isActive" v-model:value="activeTab" type="line" animated>
         <n-tab-pane name="dashboard" tab="工作台">
@@ -390,5 +407,54 @@ const load = async () => {
 .rc-panel-leave-to {
   opacity: 0;
   transform: translateX(-28px);
+}
+
+/* ---------- 移动端小程序化 ---------- */
+.reseller-console--mobile {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+
+  :deep(.n-card) {
+    background: var(--m-surface);
+    border-radius: var(--m-radius-lg);
+    box-shadow: var(--m-shadow);
+  }
+
+  :deep(.n-card-header) {
+    padding: 12px 14px !important;
+  }
+
+  :deep(.rc-header-title) {
+    display: none;
+  }
+
+  :deep(.n-card-content) {
+    padding: 14px !important;
+  }
+
+  :deep(.n-tabs-nav) {
+    display: none;
+  }
+
+  :deep(.n-tabs-pane-wrapper) {
+    margin-top: 12px;
+  }
+
+  :deep(.n-tab-pane) {
+    padding-top: 0;
+  }
+
+  :deep(.n-card) {
+    margin-bottom: 12px;
+  }
+}
+
+.m-console-menu {
+  margin-bottom: 12px;
+  background: var(--m-surface);
+  border-radius: var(--m-radius-lg);
+  box-shadow: var(--m-shadow);
 }
 </style>

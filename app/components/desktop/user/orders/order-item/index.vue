@@ -21,7 +21,11 @@ const reviewEnabled = computed(
 const showReview = ref(false);
 const reviewed = ref(Boolean(props.data?.reviewed));
 const canReview = computed(
-    () => reviewEnabled.value && Number(props.data?.status) === 3
+    () =>
+        reviewEnabled.value &&
+        (Number(props.data?.status) === 3 ||
+            (Number(props.data?.status) === 1 &&
+                Number(props.data?.shippingType) === 0))
 );
 
 watch(
@@ -62,140 +66,130 @@ const onPromptHandler = debounce((value?: number) => {
   onPrompt(value);
 }, 300); // 300ms 防抖
 
+const paymentMeta = computed(() =>
+  getNameAndColor(String(props.data?.paymentType ?? ''))
+);
+
+const statusMeta = computed(() => {
+  const status = Number(props.data?.status ?? 0);
+  if (status === 0) return { label: '待付款', tone: 'warning' };
+  if (status === 2) return { label: '待发货', tone: 'warning' };
+  if (status === 3) return { label: '已完成', tone: 'success' };
+  if (status === 4) return { label: '已取消', tone: 'error' };
+  if (status === 1000) return { label: '已退款', tone: 'error' };
+  if (status === 1001) return { label: '部分退款', tone: 'error' };
+  return { label: '已付款', tone: 'success' };
+});
+
+const productSpec = computed(() =>
+  props.data?.specText || props.data?.skuName || props.data?.categoryName || ''
+);
+
 onBeforeUnmount(() => {
   promptLoading.value = false; // 清理状态
 });
 </script>
 
 <template>
-  <n-card
-      :bordered="false"
-      :segmented="{
-          content: true,
-                footer: 'soft'
-              }"
-      :header-style="{padding: '0px', fontSize: 'inherit'}"
-      :content-style="{padding: '15px'}"
-  >
-    <template #header>
-      <div class="latest-activity-card__badge" :class="data.status == 2 ? 'error' : 'success'" v-if="[2, 3].includes(data.status as number) && [1, 2].includes(data.shippingType as number)">
-        {{ data.status == 2 ? '等待发货' : '发货成功' }}
+  <article class="order-card">
+    <div class="order-card__main">
+      <div class="order-card__cover">
+        <a-avatar
+            v-if="data?.coverImage"
+            shape="square"
+            :size="62"
+            :src="data.coverImage"
+        />
+        <span v-else class="order-card__cover-placeholder">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+            <path d="m4 16 5-5 4 4 3-3 4 4"/>
+            <circle cx="9" cy="9" r="1.5"/>
+          </svg>
+        </span>
       </div>
-      <div class="bomaos-order-header">
-        <div style="height: 50px; width: 50px;">
-          <a-avatar shape="square" :size="50" :src="data.coverImage"/>
+      <div class="order-card__info">
+        <div class="order-card__top">
+          <nuxt-link :to="'/product/' + data?.uniqueLink" class="order-card__name">
+            <n-ellipsis :line-clamp="2" :tooltip="false">
+              {{ data?.productName }}
+            </n-ellipsis>
+          </nuxt-link>
+          <span class="order-status-pill" :class="'is-' + statusMeta.tone">
+            {{ statusMeta.label }}
+          </span>
         </div>
-        <div class="title">
-          <p class="g-name">
-            <nuxt-link :to="'/product/' + data.uniqueLink" class="order-product-link">
-              <n-ellipsis :line-clamp="1" :tooltip="false">
-                {{ data.productName }}
-              </n-ellipsis>
-            </nuxt-link>
-          </p>
-          <div class="number" style="margin-top: 5px">
-            <n-space :size="0" style="align-items: flex-end;">
-              数量: x{{ data.number }} <span v-if="data.specText || data.skuName || data.categoryName">, {{ data.specText || data.skuName || data.categoryName }}</span>
-            </n-space>
-          </div>
-          <div class="number" style="margin-top: 5px">
-            <n-space :size="0" style="align-items: flex-end;">
-              下单时间: {{ data.createTime }}
-            </n-space>
-          </div>
-          <div class="van-cell__label" style="margin-top: 8px">
-            <n-space :size="0" style="align-items: flex-end;">
-              <div class="action">
-                <n-tag
-                    size="small"
-                    :bordered="false"
-                    :type="getShippingTypeTagType(data.shippingType)"
-                >
-                  {{ getShippingTypeName(data.shippingType) }}
-                </n-tag>
-              </div>
-              <n-divider vertical />
-              <div class="action">
-                {{ data.orderId }}
-              </div>
-            </n-space>
-          </div>
+        <div class="order-card__meta">
+          <span class="order-card__meta-count">数量 x{{ data?.number }}</span>
+          <span v-if="productSpec" class="order-card__meta-spec">· {{ productSpec }}</span>
         </div>
+        <div class="order-card__id">订单号 {{ data?.orderId }}</div>
       </div>
-    </template>
-    <div class="bd">
-      <dl style="position: relative; display: block; -webkit-box-flex: 1; -webkit-flex: 1; flex: 1;">
-        <dt>
-          <span :style="{ color: data.status == 0 ? 'rgb(245, 108, 108)' : data.status == 1000 ? 'rgb(245, 108, 108)' : data.status == 1001 ? 'red' : '#67C23A' }">
-            {{ data.status == 0 ? '未支付' : data.status == 1000 ? '已退款' : data.status == 1001 ? '部分退款' : '已付款' }}
-          </span>
-        </dt>
-        <dd>支付状态</dd>
-      </dl>
-      <dl class="dd-box" style="position: relative; display: block; -webkit-box-flex: 1; -webkit-flex: 1; flex: 1;">
-        <dt>
-          <span :style="{color: getNameAndColor(data.paymentType as string)?.color}">
-            {{ getNameAndColor(data.paymentType as string)?.name }}
-          </span>
-        </dt>
-        <dd>付款方式</dd>
-      </dl>
-      <dl class="dd-box" style="position: relative; display: block; -webkit-box-flex: 1; -webkit-flex: 1; flex: 1;">
-        <dt>{{ Number(data.totalAmount ?? 0).toFixed(2) }}</dt>
-        <dd>订单金额</dd>
-      </dl>
     </div>
-    <template #action>
-      <div class="bomaos-row">
+
+    <div class="order-card__stats">
+      <div class="order-stat">
+        <span>订单金额</span>
+        <strong class="is-price">¥{{ Number(data?.totalAmount ?? 0).toFixed(2) }}</strong>
+      </div>
+      <div class="order-stat">
+        <span>支付方式</span>
+        <strong :style="{ color: paymentMeta?.color }">
+          {{ paymentMeta?.name || data?.paymentType || '-' }}
+        </strong>
+      </div>
+      <div class="order-stat is-time">
+        <span>下单时间</span>
+        <strong>{{ data?.createTime || '-' }}</strong>
+      </div>
+    </div>
+
+    <div class="order-card__footer">
+      <n-tag
+          size="small"
+          :bordered="false"
+          :type="getShippingTypeTagType(data?.shippingType)"
+      >
+        {{ getShippingTypeName(data?.shippingType) }}
+      </n-tag>
+      <div class="order-card__actions">
         <n-button
-            strong
+            round
             secondary
             type="primary"
-            block
-            style="flex-shrink: inherit;"
-            :disabled="data.shippingType === 2 ? [0, 1000, 1001].includes(data.status as number) : [0, 2, 1000].includes(data.status as number)"
+            size="small"
+            :disabled="data?.shippingType === 2 ? [0, 1000, 1001].includes(data?.status as number) : [0, 2, 1000].includes(data?.status as number)"
             @click="emit('done', data);"
         >
-          {{ data.shippingType === 2 ? (data.status === 3 ? '查看物流' : '订单详情') : '查看卡密' }}
+          {{ data?.shippingType === 2 ? (data?.status === 3 ? '查看物流' : '订单详情') : '查看卡密' }}
         </n-button>
         <n-button
             v-if="canReview"
-            strong
+            round
             secondary
             type="warning"
-            style="flex-shrink: inherit"
+            size="small"
             :disabled="reviewed"
             @click="showReview = true"
         >
           {{ reviewed ? '已评价' : '评价' }}
         </n-button>
         <n-button
-            v-if="[1, 2].includes(data.shippingType as number) && data.status == 2"
-            strong
+            v-if="[1, 2].includes(data?.shippingType as number) && data?.status == 2"
+            round
             secondary
-            style="flex-shrink: inherit"
+            size="small"
             type="error"
             :loading="promptLoading"
             :disabled="promptLoading"
-            @click="onPromptHandler(data.orderId)"
+            @click="onPromptHandler(data?.orderId)"
         >
           催促发货
         </n-button>
-
-        <!--                  <n-button
-                              v-if="[0].includes(item.status as number)"
-                              round
-                              strong
-                              secondary
-                              type="error"
-                              style="flex-shrink: inherit;"
-                              @click="openCheck(item)"
-                          >
-                            继续支付
-                          </n-button>-->
       </div>
-    </template>
-  </n-card>
+    </div>
+  </article>
   <common-product-review-form
       v-model:show="showReview"
       :order="data"
@@ -204,134 +198,200 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="less">
-.bomaos-order-header {
-  display: flex;
-  margin: 15px;
-
-  .title {
-    margin-left: 10px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-
-    .g-name {
-      font-size: 16px;
-      line-height: 1.2;
-      font-weight: 400;
-
-    }
-
-    .number {
-      font-size: 13px;
-      color: var(--bomaos-text-color-2);
-      font-weight: 400;
-    }
-
-    .van-cell__label {
-      margin-top: 0px;
-      color: var(--bomaos-text-color-2);
-      font-size: 12px;
-      line-height: 18px;
-
-      .action {
-        font-size: 13px;
-        display: flex;
-        align-items: center;
-      }
-    }
-  }
-}
-
-.bd {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  text-align: center;
-
-  dt {
-    font-size: 15px;
-    color: var(--bomaos-text-color);
-    font-family: Content-font, Roboto, sans-serif;
-    font-weight: 600;
-    margin-bottom: 5px;
-
-    dd {
-      font-size: 12px;
-      color: var(--bomaos-gray-6);;
-    }
-  }
-
-  dd {
-    color: var(--bomaos-gray-6);;
-  }
-
-  .dd-box {
-    &:after {
-      content: " ";
-      position: absolute;
-      left: 0;
-      top: 50%; /* 将 top 设置为 50%，使金额素移动到容器高度的一半 */
-      width: 1px;
-      height: 50%;
-      border-left: 1px solid rgba(0, 0, 0, 0.1);
-      color: rgba(0, 0, 0, 0.1);
-      transform-origin: 0 0;
-      transform: translateY(-50%) scaleX(0.5); /* 向上移动金额素自身高度的一半 */
-    }
-  }
-}
-
-:deep(.n-card__action) {
-  padding: 15px !important;
-}
-
-.latest-activity-card__badge {
-  position: absolute;
-  right: -3.5px;
-  top: -4px;
-  height: 26px;
-  border-radius: 0 5px 0 5px;
-  font-weight: 500;
-  font-size: 12px;
-  color: var(--bomaos-white);
-  text-align: center;
+.order-card {
   box-sizing: border-box;
-  padding: 4px 10px;
+  height: 100%;
+  padding: 14px;
+  border: var(--bomaos-border-color);
+  border-radius: 16px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+
+  &:hover {
+    box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.18);
+    transform: translateY(-1px);
+  }
+}
+
+.order-card__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.order-card__cover {
+  flex: none;
   display: flex;
   align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bomaos-gray-1);
+
+  :deep(.ant-avatar) {
+    border-radius: 12px;
+  }
+
+  :deep(.ant-avatar img) {
+    object-fit: cover;
+  }
 }
 
-.latest-activity-card__badge:before {
-  content: "";
-  width: 14px;
-  height: 26px;
-  position: absolute;
-  background-size: auto 100%;
-  top: 0;
-  left: -8px;
+.order-card__cover-placeholder {
+  color: var(--bomaos-gray-6);
 }
 
-.latest-activity-card__badge.error {
-  background: linear-gradient(to right, rgb(255 59 59) 0%, rgba(255, 103, 128, 0.88) 100%);
+.order-card__info {
+  flex: 1;
+  min-width: 0;
 }
 
-.latest-activity-card__badge.success {
-  background: linear-gradient(to right, #409EFF 0%, rgba(64, 158, 255, 0.55) 100%);
+.order-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.latest-activity-card__badge.error:before {
-  background-image: url(/assets/images/user/badge-corner.svg);
+.order-card__name {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  color: var(--bomaos-color-dark);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--bomaos-color-primary);
+  }
 }
 
-.latest-activity-card__badge.success:before {
-  background-image: url(/assets/images/user/badge-success.svg);
+.order-status-pill {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bomaos-gray-2);
+  color: var(--bomaos-text-color-2);
+  font-size: 10px;
+  line-height: 1.5;
+
+  &.is-success {
+    background: rgba(24, 160, 88, 0.12);
+    color: #18a058;
+  }
+
+  &.is-warning {
+    background: rgba(240, 160, 32, 0.14);
+    color: #d48806;
+  }
+
+  &.is-error {
+    background: rgba(208, 48, 80, 0.12);
+    color: #d03050;
+  }
 }
 
-.order-product-link {
-  color: #222;
+.order-card__meta {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--bomaos-text-color-2);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
-html.van-theme-dark .order-product-link {
-  color: var(--bomaos-gray-8);
+.order-card__meta-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.order-card__meta-spec {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-card__id {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--bomaos-text-color-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--bomaos-gray-1);
+}
+
+.order-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  span {
+    color: var(--bomaos-text-color-3);
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  strong {
+    color: var(--bomaos-text-color);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    &.is-price {
+      color: #d03050;
+      font-size: 15px;
+      font-weight: 700;
+    }
+  }
+
+  &.is-time strong {
+    color: var(--bomaos-text-color-2);
+    font-size: 11px;
+    font-weight: 400;
+  }
+}
+
+.order-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: var(--bomaos-border-color);
+}
+
+.order-card__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 </style>

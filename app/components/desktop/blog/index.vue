@@ -42,6 +42,20 @@ const checkCurrentItem = () => {
  *
  * @param id
  */
+const {
+  listRef: categoryListRef,
+  indicatorStyle,
+  updateIndicator
+} = useSlidingNavIndicator();
+
+watch(
+    [currentItem, CategoryArticleList],
+    () => {
+      updateIndicator().catch(() => {});
+    },
+    { flush: "post" }
+);
+
 const scrollToElement = (id: string) => {
   const element = document.getElementById(id);
   if (element) {
@@ -93,39 +107,42 @@ useHead({
             <template #header-extra>
               <span style="color: var(--bomaos-text-color-2)">跳转指定位置</span>
             </template>
-            <div
-                v-for="item in CategoryArticleList"
-                :key="item.id"
-                class="nav-item"
-                :class="{ active: currentItem === item.id, disabled: currentItem === item.id }"
-                @click.prevent="currentItem !== item.id && scrollToElement(item.id as unknown as string)"
-            >
-              <div class="cover">
-                <van-image
-                    :width="25"
-                    :height="25"
-                    round
-                    fit="cover"
-                    style="border-radius: 5px"
-                    :icon-size="12"
-                    :src="item.cover as string"
-                    :lazy-load="true"
-                >
-                  <template v-slot:loading>
-                    <van-loading type="spinner" size="12" />
-                  </template>
-                </van-image>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    {{ item.name }}
-                  </n-ellipsis>
+            <div ref="categoryListRef" class="blog-category-list">
+              <span class="nav-active-indicator" :style="indicatorStyle" aria-hidden="true"></span>
+              <div
+                  v-for="item in CategoryArticleList"
+                  :key="item.id"
+                  class="nav-item"
+                  :class="{ active: currentItem === item.id, disabled: currentItem === item.id }"
+                  @click.prevent="currentItem !== item.id && scrollToElement(item.id as unknown as string)"
+              >
+                <div class="cover">
+                  <van-image
+                      :width="25"
+                      :height="25"
+                      round
+                      fit="cover"
+                      style="border-radius: 5px"
+                      :icon-size="12"
+                      :src="item.cover as string"
+                      :lazy-load="true"
+                  >
+                    <template v-slot:loading>
+                      <van-loading type="spinner" size="12" />
+                    </template>
+                  </van-image>
                 </div>
-                <div>
-                  <n-tag :bordered="true" size="small" type="success">
-                    {{ item.articleCount }} 个文章
-                  </n-tag>
+                <div class="nav-cell__title">
+                  <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
+                    <n-ellipsis :line-clamp="1" :tooltip="false">
+                      {{ item.name }}
+                    </n-ellipsis>
+                  </div>
+                  <div>
+                    <n-tag :bordered="true" size="small" type="success">
+                      {{ item.articleCount }} 个文章
+                    </n-tag>
+                  </div>
                 </div>
               </div>
             </div>
@@ -173,6 +190,29 @@ useHead({
 }
 
 /* 快捷导航 */
+.blog-category-list {
+  position: relative;
+}
+
+.nav-active-indicator {
+  position: absolute;
+  left: 11px;
+  width: 0;
+  height: 12px;
+  border-inline-start: 3px solid var(--bomaos-color-primary);
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition:
+      top 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+      height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.2s ease;
+}
+
+html.van-theme-dark .nav-active-indicator {
+  border-inline-start-color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
+}
+
 .nav-item {
   position: relative;
   display: flex;
@@ -193,18 +233,6 @@ useHead({
   &.active {
     background-color: var(--bomaos-gray-1);
     color: var(--bomaos-color-primary); /* 激活项的样式 */
-
-    &:before {
-      transition: top 0.3s ease-in-out;
-      position: absolute;
-      left: 11px;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      height: 30%;
-      border-inline-start: 3px solid var(--bomaos-color-primary);
-      border-radius: 999px;
-      content: " ";
-    }
   }
 
   &.disabled {

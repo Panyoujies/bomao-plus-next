@@ -98,12 +98,12 @@
         </n-row>
       </div>
     </div>
-    <div style="border-top: 1px solid var(--bomaos-active-color);">
+    <div style="border-top: 1px solid var(--bomaos-active-color);  background-color: var(--bomaos-background-2);">
       <div class="container">
         <div class="link-box">
           <div class="container beian">
             <n-space style="align-items: center;" :size="10">
-              <span>Copyright © 2025 {{ setting?.websiteName }}</span>
+              <span>Copyright © 2026 {{ setting?.websiteName }}</span>
               <n-divider
                   v-if="(icpNumber || policeNumber) && setting?.websiteName"
                   vertical
@@ -216,7 +216,6 @@ const policeLink = computed(() => {
 <style scoped lang="less">
 .bomaos-footer {
   border-top: var(--bomaos-border-color);
-  background-color: var(--bomaos-background-2);
 }
 
 .link-box {

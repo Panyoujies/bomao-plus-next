@@ -192,260 +192,650 @@ onMounted(() => {
 </script>
 
 <template>
-  <div>
+  <div class="api-desktop-page">
     <n-spin :show="loading">
-      <n-alert
-        v-if="revealedSecret && secretVisible"
-        type="warning"
-        closable
-        :bordered="false"
-        style="margin-bottom: 16px"
-        @close="secretVisible = false"
-      >
-        <div style="font-weight: 600; margin-bottom: 6px">
-          请立即保存 API Secret，关闭后无法再次查看
-        </div>
-        <div class="ac-secret-row">
-          <span class="ac-secret">{{ revealedSecret }}</span>
-          <n-button size="tiny" secondary @click="copy(revealedSecret)">
-            复制 Secret
-          </n-button>
-        </div>
-      </n-alert>
+      <div class="api-desktop-page__body">
+        <section class="api-hero">
+          <svg class="api-hero__watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <path d="M42 28 18 60l24 32M78 28l24 32-24 32M68 20 52 100" stroke="currentColor"
+                  stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="api-hero__top">
+            <span class="api-hero__eyebrow">OPEN API</span>
+            <span class="api-hero__status">{{ credential ? statusMeta.label : '未开通' }}</span>
+          </div>
+          <h1 class="api-hero__title">API 对接</h1>
+          <p class="api-hero__desc">
+            将本站作为上游接入你的商城系统，使用签名接口同步商品、创建订单并接收交付回调。
+          </p>
+        </section>
 
-      <n-card :bordered="false" title="我的凭证" :segmented="{
-                content: true,
-                footer: 'soft'
-              }" :header-style="{ padding: '13px 20px' }" :content-style="{ padding: '20px' }" style="margin-bottom: 16px">
-        <template #header-extra>
-          <n-button
-              v-if="credential && !isRejected"
-              size="small"
-              secondary
-              :loading="submitting"
-              @click="regenerate"
-          >
-            重置 API 密钥
-          </n-button>
-        </template>
-        <n-alert
-          v-if="loadFailed && !loading"
-          type="error"
-          :bordered="false"
-          style="margin-bottom: 8px"
-        >
-          <div style="font-weight: 600; margin-bottom: 6px">API 凭证加载失败</div>
-          <div style="margin-bottom: 10px">请检查网络连接后重试，当前不会展示申请入口。</div>
-          <n-button size="small" secondary type="error" :loading="loading" @click="reload">
-            重新加载
-          </n-button>
-        </n-alert>
-        <template v-if="!loadFailed && !credential">
-          <div class="ac-empty">
-            <div class="ac-empty-title">还没有 API 凭证</div>
-            <div class="ac-empty-desc">
-              开通后即可使用签名接口拉取商品、创建订单，并通过回调接收发货结果。
-              申请需要平台管理员审核。
+        <div v-if="revealedSecret && secretVisible" class="api-secret-card">
+          <button type="button" class="api-secret-card__close" aria-label="关闭" @click="secretVisible = false">
+            <van-icon name="cross"/>
+          </button>
+          <div class="api-secret-card__title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3 4 7v5c0 4.5 3.2 8.5 8 9.8 4.8-1.3 8-5.3 8-9.8V7l-8-4Z"/>
+              <path d="M12 8v5M12 16h.01"/>
+            </svg>
+            <span>请立即保存 API Secret，关闭后无法再次查看</span>
+          </div>
+          <div class="api-secret-card__row">
+            <code class="api-secret-card__value">{{ revealedSecret }}</code>
+            <button type="button" class="api-btn api-btn--primary" @click="copy(revealedSecret)">
+              复制 Secret
+            </button>
+          </div>
+        </div>
+
+        <section class="api-card">
+          <div class="api-card__head">
+            <div>
+              <h2 class="api-card__title">我的凭证</h2>
+              <p class="api-card__desc">查看当前 API 凭证状态与接口开关</p>
             </div>
-            <n-button
-              type="primary"
-              :loading="submitting"
-              @click="apply"
+            <button
+                v-if="credential && !isRejected"
+                type="button"
+                class="api-btn api-btn--ghost"
+                :disabled="submitting"
+                @click="regenerate"
             >
-              申请 API 凭证
+              重置 API 密钥
+            </button>
+          </div>
+
+          <div v-if="loadFailed && !loading" class="api-alert api-alert--error">
+            <div class="api-alert__title">API 凭证加载失败</div>
+            <div class="api-alert__desc">请检查网络连接后重试，当前不会展示申请入口。</div>
+            <n-button size="small" secondary type="error" :loading="loading" @click="reload">
+              重新加载
             </n-button>
           </div>
-        </template>
 
-        <template v-else-if="credential">
-          <n-alert
-            v-if="isRejected"
-            type="error"
-            :bordered="false"
-            style="margin-bottom: 16px"
-          >
-            <div style="font-weight: 600">申请被拒绝</div>
-            <div>{{ credential.rejectReason || '未填写拒绝原因' }}</div>
-            <n-button
-              size="small"
-              type="error"
-              secondary
-              style="margin-top: 10px"
-              :loading="submitting"
-              @click="apply"
-            >
-              重新申请
-            </n-button>
-          </n-alert>
-          <n-alert
-            v-else-if="isPending"
-            type="warning"
-            :bordered="false"
-            style="margin-bottom: 16px"
-          >
-            凭证正在等待平台审核，审核通过后接口自动生效。
-          </n-alert>
-          <n-alert
-            v-else-if="isApproved && !isEnabled"
-            type="warning"
-            :bordered="false"
-            style="margin-bottom: 16px"
-          >
-            接口已停用，下游请求会被拒绝。可在下方重新启用。
-          </n-alert>
-
-          <n-descriptions
-            class="ac-desc"
-            :column="1"
-            label-placement="left"
-            bordered
-            :label-style="{ whiteSpace: 'nowrap' }"
-          >
-            <n-descriptions-item label="API Key">
-              <span class="ac-mono">{{ credential.apiKey || '-' }}</span>
-              <n-button
-                text
-                type="primary"
-                style="margin-left: 8px"
-                @click="copy(credential.apiKey)"
+          <template v-else-if="!credential">
+            <div class="api-onboarding">
+              <div class="api-onboarding__icon">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                     stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 9 4 12l4 3M16 9l4 3-4 3M14 5l-4 14"/>
+                </svg>
+              </div>
+              <h3 class="api-onboarding__title">还没有 API 凭证</h3>
+              <p class="api-onboarding__desc">
+                开通后即可使用签名接口拉取商品、创建订单，并通过回调接收发货结果。申请需要平台管理员审核。
+              </p>
+              <div class="api-steps">
+                <div class="api-step">
+                  <span>1</span>
+                  <div><strong>提交申请</strong><small>填写申请并等待平台审核</small></div>
+                </div>
+                <div class="api-step">
+                  <span>2</span>
+                  <div><strong>获取凭证</strong><small>审核通过后获得 API Key 与 Secret</small></div>
+                </div>
+                <div class="api-step">
+                  <span>3</span>
+                  <div><strong>接入系统</strong><small>按接口说明签名调用开放接口</small></div>
+                </div>
+              </div>
+              <button
+                  type="button"
+                  class="api-btn api-btn--primary api-btn--lg"
+                  :disabled="submitting"
+                  @click="apply"
               >
-                复制
-              </n-button>
-            </n-descriptions-item>
-            <n-descriptions-item label="状态">
-              <n-tag :type="statusMeta.type" size="small">
-                {{ statusMeta.label }}
-              </n-tag>
-            </n-descriptions-item>
-            <n-descriptions-item label="接口开关">
-              <n-switch
-                v-if="isApproved"
-                :value="isEnabled"
-                :loading="submitting"
-                @update:value="toggleEnabled"
-              />
-              <span v-else class="ac-muted">审核通过后可启用</span>
-            </n-descriptions-item>
-            <n-descriptions-item label="申请时间">
-              {{ createdAt }}
-            </n-descriptions-item>
-            <n-descriptions-item label="API 地址">
-              <span class="ac-mono">{{ apiOrigin || '当前站点' }}</span>
-            </n-descriptions-item>
-          </n-descriptions>
-        </template>
-        <template #action>
-          <div>
-            申请 API 凭证后，可将本站作为上游接入你的商城系统，自动使用会员余额下单并接收交付回调。
-          </div>
-        </template>
-      </n-card>
+                {{ submitting ? '提交中...' : '申请 API 凭证' }}
+              </button>
+            </div>
+          </template>
 
-      <n-card :bordered="false" title="接口说明" :segmented="{
-                content: true,
-                footer: 'soft'
-              }" :header-style="{ padding: '13px 20px' }" :content-style="{ padding: '20px' }">
-        <div class="ac-doc">
-          <common-view-md :content="apiDocMarkdown" />
-        </div>
-      </n-card>
+          <template v-else>
+            <div v-if="isRejected" class="api-alert api-alert--error">
+              <div class="api-alert__title">申请被拒绝</div>
+              <div class="api-alert__desc">{{ credential.rejectReason || '未填写拒绝原因' }}</div>
+              <button
+                  type="button"
+                  class="api-btn api-btn--danger"
+                  :disabled="submitting"
+                  @click="apply"
+              >
+                重新申请
+              </button>
+            </div>
+            <div v-else-if="isPending" class="api-alert api-alert--warning">
+              凭证正在等待平台审核，审核通过后接口自动生效。
+            </div>
+            <div v-else-if="isApproved && !isEnabled" class="api-alert api-alert--warning">
+              接口已停用，下游请求会被拒绝。可在下方重新启用。
+            </div>
+
+            <div class="api-credential-grid">
+              <div class="api-credential-item is-wide">
+                <span class="api-credential-item__label">API Key</span>
+                <div class="api-credential-item__value-row">
+                  <code class="api-mono">{{ credential.apiKey || '-' }}</code>
+                  <button type="button" class="api-copy-btn" @click="copy(credential.apiKey)">
+                    复制
+                  </button>
+                </div>
+              </div>
+
+              <div class="api-credential-item">
+                <span class="api-credential-item__label">凭证状态</span>
+                <div class="api-credential-item__value">
+                  <span class="api-status-pill" :class="'is-' + statusMeta.type">
+                    {{ statusMeta.label }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="api-credential-item">
+                <span class="api-credential-item__label">接口开关</span>
+                <div class="api-credential-item__value">
+                  <n-switch
+                      v-if="isApproved"
+                      :value="isEnabled"
+                      :loading="submitting"
+                      @update:value="toggleEnabled"
+                  />
+                  <span v-else class="ac-muted">审核通过后可启用</span>
+                </div>
+              </div>
+
+              <div class="api-credential-item">
+                <span class="api-credential-item__label">申请时间</span>
+                <div class="api-credential-item__value">{{ createdAt }}</div>
+              </div>
+
+              <div class="api-credential-item is-wide">
+                <span class="api-credential-item__label">API 地址</span>
+                <div class="api-credential-item__value-row">
+                  <code class="api-mono">{{ apiOrigin || '当前站点' }}</code>
+                </div>
+              </div>
+            </div>
+
+            <div class="api-card__note">
+              申请 API 凭证后，可将本站作为上游接入你的商城系统，自动使用会员余额下单并接收交付回调。
+            </div>
+          </template>
+        </section>
+
+        <section class="api-card">
+          <div class="api-card__head">
+            <div>
+              <h2 class="api-card__title">接口说明</h2>
+              <p class="api-card__desc">签名方式、接口列表与字段说明</p>
+            </div>
+          </div>
+          <div class="ac-doc">
+            <common-view-md :content="apiDocMarkdown" />
+          </div>
+        </section>
+      </div>
     </n-spin>
   </div>
 </template>
 
 <style scoped lang="less">
-.api-console {
-  background: var(--bomaos-background-color);
-  border-radius: 10px;
-  padding: 22px 24px 28px;
-  border: var(--bomaos-border-color);
-}
-
-.ac-header {
+.api-desktop-page__body {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.api-hero {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--bg-gradient-from) 75%, transparent);
+  color: #fff;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  &::before {
+    top: -72px;
+    right: -46px;
+    width: 170px;
+    height: 170px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &::after {
+    left: -46px;
+    bottom: -76px;
+    width: 148px;
+    height: 148px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.api-hero__watermark {
+  position: absolute;
+  right: 6px;
+  bottom: -18px;
+  width: 112px;
+  height: 112px;
+  color: #fff;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.api-hero__top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 10px;
 }
 
-.ac-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--bomaos-gray-10);
-}
-
-.ac-subtitle {
-  color: var(--bomaos-gray-6);
-  font-size: 13px;
-  margin-top: 4px;
-  max-width: 760px;
-  line-height: 1.7;
-}
-
-.ac-card {
-  border-radius: 8px;
-}
-
-.ac-card-title {
+.api-hero__eyebrow {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.9px;
 }
 
-.ac-empty {
-  padding: 18px 0 10px;
-}
-
-.ac-empty-title {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.ac-empty-desc {
-  color: var(--bomaos-gray-6);
-  font-size: 13px;
-  line-height: 1.8;
-  margin-bottom: 18px;
-  max-width: 680px;
-}
-
-.ac-mono {
-  font-family: monospace;
-  word-break: break-all;
-}
-
-.ac-muted {
-  color: var(--bomaos-gray-6);
+.api-hero__status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.16);
+  color: rgba(255, 255, 255, 0.94);
   font-size: 12px;
 }
 
-.ac-secret-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+.api-hero__title {
+  position: relative;
+  z-index: 1;
+  margin: 13px 0 0;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.ac-secret {
-  font-family: monospace;
+.api-hero__desc {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 0;
+  max-width: 560px;
+  color: rgba(255, 255, 255, 0.84);
   font-size: 13px;
-  word-break: break-all;
+  line-height: 1.65;
+}
+
+.api-secret-card {
+  position: relative;
+  padding: 13px 15px;
+  border: 1px solid color-mix(in srgb, #f0a020 36%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, #f0a020 8%, var(--bomaos-background-color));
+}
+
+.api-secret-card__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bomaos-text-color-2);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bomaos-hover-color);
+  }
+}
+
+.api-secret-card__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 24px;
+  color: #b87600;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.api-secret-card__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.api-secret-card__value {
   flex: 1;
   min-width: 220px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bomaos-background-color);
+  color: var(--bomaos-text-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-all;
 }
 
-.ac-actions {
+.api-card {
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: var(--bomaos-border-color);
+  border-radius: 16px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.api-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.api-card__title {
+  margin: 0;
+  color: var(--bomaos-color-dark);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.api-card__desc {
+  margin: 4px 0 0;
+  color: var(--bomaos-text-color-2);
+  font-size: 12px;
+}
+
+.api-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.18s ease, background-color 0.18s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.api-btn--primary {
+  background: var(--bomaos-color-primary);
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--bomaos-color-primary) 26%, transparent);
+}
+
+.api-btn--ghost {
+  border-color: var(--bomaos-border-color);
+  background: var(--bomaos-gray-1);
+  color: var(--bomaos-text-color);
+}
+
+.api-btn--danger {
+  border-color: rgba(208, 48, 80, 0.28);
+  background: rgba(208, 48, 80, 0.08);
+  color: #d03050;
+}
+
+.api-btn--lg {
+  height: 40px;
+  padding: 0 22px;
+  font-size: 14px;
+}
+
+.api-alert {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.api-alert--error {
+  border: 1px solid rgba(208, 48, 80, 0.26);
+  background: color-mix(in srgb, #d03050 6%, var(--bomaos-background-color));
+  color: #d03050;
+
+  .api-btn {
+    margin-top: 9px;
+  }
+}
+
+.api-alert--warning {
+  border: 1px solid color-mix(in srgb, #f0a020 32%, transparent);
+  background: color-mix(in srgb, #f0a020 8%, var(--bomaos-background-color));
+  color: #b87600;
+}
+
+.api-alert__title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.api-alert__desc {
+  color: var(--bomaos-text-color-2);
+}
+
+.api-onboarding {
+  padding: 16px 4px 4px;
+  text-align: center;
+}
+
+.api-onboarding__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-color-primary);
+}
+
+.api-onboarding__title {
+  margin: 12px 0 0;
+  color: var(--bomaos-color-dark);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.api-onboarding__desc {
+  max-width: 520px;
+  margin: 7px auto 0;
+  color: var(--bomaos-text-color-2);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.api-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.api-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bomaos-gray-1);
+  text-align: left;
+
+  > span {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bomaos-color-2);
+    color: var(--bomaos-color-primary);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  strong {
+    display: block;
+    color: var(--bomaos-text-color);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--bomaos-text-color-2);
+    font-size: 10px;
+    line-height: 1.5;
+  }
+}
+
+.api-credential-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.api-credential-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--bomaos-gray-1);
+  min-width: 0;
+
+  &.is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.api-credential-item__label {
+  color: var(--bomaos-text-color-3);
+  font-size: 11px;
+}
+
+.api-credential-item__value {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  flex-wrap: wrap;
+  min-height: 24px;
+  color: var(--bomaos-text-color);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.api-credential-item__value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.api-mono {
+  min-width: 0;
+  color: var(--bomaos-text-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.api-copy-btn {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-color-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.api-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bomaos-gray-2);
+  color: var(--bomaos-text-color-2);
+  font-size: 11px;
+  line-height: 1.5;
+
+  &.is-success {
+    background: rgba(24, 160, 88, 0.12);
+    color: #18a058;
+  }
+
+  &.is-warning {
+    background: rgba(240, 160, 32, 0.14);
+    color: #d48806;
+  }
+
+  &.is-error {
+    background: rgba(208, 48, 80, 0.12);
+    color: #d03050;
+  }
+}
+
+.api-card__note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-text-color-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ac-muted {
+  color: var(--bomaos-text-color-3);
+  font-size: 12px;
 }
 
 .ac-doc :deep(.markdown-body) {
   font-size: 13px;
   line-height: 1.8;
-  color: var(--bomaos-gray-8);
+  color: var(--bomaos-text-color-2);
   background: transparent;
 }
 
@@ -453,10 +843,19 @@ onMounted(() => {
   margin-top: 0;
 }
 
+.ac-doc :deep(.markdown-body > :last-child) {
+  margin-bottom: 0;
+}
+
+.ac-doc :deep(.markdown-body h1),
+.ac-doc :deep(.markdown-body h2),
+.ac-doc :deep(.markdown-body h3) {
+  color: var(--bomaos-color-dark);
+}
+
 .ac-doc :deep(.markdown-body h3) {
   margin: 18px 0 6px;
   font-size: 14px;
-  color: var(--bomaos-gray-10);
 }
 
 .ac-doc :deep(.markdown-body ul) {
@@ -467,23 +866,28 @@ onMounted(() => {
   margin-top: 4px;
 }
 
-/* 让 label 与内容（tag、switch 等）在单元格内垂直居中 */
-.ac-desc :deep(.n-descriptions-table-header),
-.ac-desc :deep(.n-descriptions-table-content) {
-  vertical-align: middle;
+.ac-doc :deep(.markdown-body code) {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-color-primary-text);
 }
 
-.ac-desc :deep(.n-descriptions-table-content > *) {
-  vertical-align: middle;
+.ac-doc :deep(.markdown-body pre) {
+  padding: 12px;
+  border-radius: 10px;
+  background: #1f1f1f;
+  color: #d9d9d9;
+  overflow: auto;
 }
 
-@media (max-width: 768px) {
-  .api-console {
-    padding: 16px 14px 22px;
+@media (max-width: 1000px) {
+  .api-steps {
+    grid-template-columns: 1fr;
   }
 
-  .ac-header {
-    flex-direction: column;
+  .api-credential-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

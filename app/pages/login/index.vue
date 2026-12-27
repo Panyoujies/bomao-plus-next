@@ -8,7 +8,7 @@ type AuthMode = 'login' | 'register' | 'forgot' | 'activate';
 
 const route = useRoute();
 const { $isMobile } = useNuxtApp();
-const isMobile = $isMobile();
+const isMobile = computed(() => $isMobile());
 const settingStore = useSettingStore();
 const setting = computed(() => settingStore.setting as StoreSetting | null);
 const brandIcon = computed(

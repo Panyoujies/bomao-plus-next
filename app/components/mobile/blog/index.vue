@@ -1,153 +1,415 @@
 <script setup lang="ts">
-import type {CategoryArticleDto} from "~/api/content/article-category/model";
-import {listArticles} from "~/api/content/article";
-import type {StoreSetting} from "~/api/settings/store-setting/model";
-import {useSettingStore} from "~/store/useSettingStore";
+import type { CategoryArticleDto } from '~/api/content/article-category/model';
+import { listArticles } from '~/api/content/article';
+import type { StoreSetting } from '~/api/settings/store-setting/model';
+import { useSettingStore } from '~/store/useSettingStore';
 
 const setting = useSettingStore().setting as StoreSetting;
 
 const active = ref(0);
-const CategoryArticleList = ref<CategoryArticleDto[]>([]);
+const categories = ref<CategoryArticleDto[]>([]);
+const blogTabsRef = ref<HTMLElement | null>(null);
+const blogTabsIndicatorRef = ref<HTMLElement | null>(null);
+const { ready: blogTabsIndicatorReady } = useJellyIndicator(
+    blogTabsRef,
+    blogTabsIndicatorRef,
+    active,
+    { buttonSelector: '.blog-tab-btn' }
+);
 
-await useAsyncData("read_article_list", async () => listArticles()).then((d) => {
-  CategoryArticleList.value = (d.data.value ?? []) as CategoryArticleDto[];
-})
-
-/*
- * 为什么不用 van-tabs：
- * Vant 的 Tabs 依赖子组件在 setup 阶段注册，而 SSR 是单次渲染，
- * 服务端 HTML 里拿不到 tab 标题和内容，刷新时会先白屏再在客户端补出来。
- * Naive UI 的 n-tabs 支持 SSR，配合 display-directive="show"
- * 可以把所有分类内容都输出到服务端 HTML 中。
- */
-
-/* 兼容原 Vant tabs 的左右滑动切换 */
-let touchStartX = 0;
-let touchStartY = 0;
-let swipeTracking = false;
-const SWIPE_THRESHOLD = 60;
-
-const onTouchStart = (event: TouchEvent) => {
-  // 在标签栏上滑动不切换，交给标签栏自身滚动
-  swipeTracking = !(event.target as HTMLElement | null)?.closest('.n-tabs-nav');
-  const touch = event.touches[0];
-  if (!swipeTracking || !touch) {
-    return;
+await useAsyncData('read_article_list', async () => {
+  try {
+    return await listArticles();
+  } catch (error) {
+    console.error(error);
+    return [] as CategoryArticleDto[];
   }
-  touchStartX = touch.clientX;
-  touchStartY = touch.clientY;
-};
+}).then((d) => {
+  categories.value = Array.isArray(d.data.value)
+    ? (d.data.value as CategoryArticleDto[])
+    : [];
+});
 
-const onTouchEnd = (event: TouchEvent) => {
-  if (!swipeTracking) {
-    return;
-  }
-  swipeTracking = false;
-  const touch = event.changedTouches[0];
-  if (!touch) {
-    return;
-  }
-  const deltaX = touch.clientX - touchStartX;
-  const deltaY = touch.clientY - touchStartY;
-  // 只处理明显的水平滑动，避免影响纵向滚动
-  if (Math.abs(deltaX) < SWIPE_THRESHOLD || Math.abs(deltaX) < Math.abs(deltaY) * 1.5) {
-    return;
-  }
-  const max = CategoryArticleList.value.length - 1;
-  if (deltaX < 0 && active.value < max) {
-    active.value += 1;
-  } else if (deltaX > 0 && active.value > 0) {
-    active.value -= 1;
-  }
-};
+const helpDescription = computed(() =>
+  String(setting.helpDescription || '').trim()
+);
+const showHelpDescription = computed(() => !!helpDescription.value);
 
-const tabsStyle = {
-  '--n-tab-font-size': '17px',
-  '--n-tab-gap': '16px',
-  '--n-tab-padding': '16px 0',
-  '--n-tab-font-weight-active': '600',
-  '--n-tab-text-color': 'var(--bomaos-gray-7)',
-  '--n-tab-text-color-active': 'var(--bomaos-color-primary)',
-  '--n-tab-text-color-hover': 'var(--bomaos-color-primary)',
-  '--n-bar-color': 'var(--bomaos-color-primary)',
-  '--n-pane-padding-top': '0px'
+const articleCountOf = (item: CategoryArticleDto) => {
+  const count = Number(item.articleCount);
+  if (Number.isFinite(count) && count > 0) {
+    return count;
+  }
+  return item.articleDtoList?.length ?? 0;
 };
 
 useHead({
-  title: '我的帮助 - ' + setting.websiteName,
+  title: '我的帮助 - ' + setting.description,
   meta: [
     { name: 'Keywords', content: setting.keywords },
-    { name: 'description', content: setting.description },
-  ],
-})
+    { name: 'description', content: setting.description }
+  ]
+});
 </script>
 
 <template>
-  <div>
-    <n-card :bordered="false" :content-style="{padding: '20px'}" style="border-bottom: var(--bomaos-border-color);">
-      <common-view-md :content="setting.helpDescription as string" />
-    </n-card>
-    <div
-        class="blog-tabs-sticky"
-        @touchstart.passive="onTouchStart"
-        @touchend.passive="onTouchEnd"
-    >
-      <n-tabs
-          v-model:value="active"
-          type="line"
-          :bar-width="20"
-          :tabs-padding="12"
-          :center-active-tab="true"
-          :style="tabsStyle"
-      >
-        <n-tab-pane
-            v-for="(item, index) in CategoryArticleList"
-            :key="item.id ?? index"
-            :name="index"
-            :tab="item.name"
-            display-directive="show"
-        >
-          <div style="margin: 15px">
-            <n-card
-                :bordered="false"
-                :segmented="{
-                    content: true,
-                    footer: 'soft'
-                  }"
-                :content-style="{padding: 0}"
-            >
-              <mobile-blog-article-item v-for="article in item.articleDtoList" :key="article.id" :article="article"/>
-            </n-card>
+  <div class="mobile-blog-page">
+    <div class="blog-overview">
+
+      <section v-if="showHelpDescription" class="blog-intro-card">
+        <div class="blog-intro-card__head">
+          <span class="blog-intro-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-.9.7-1.7 1.3-1.7 2.7M12 17h.01"/>
+            </svg>
+          </span>
+          <div class="blog-intro-card__title-wrap">
+            <h2>帮助说明</h2>
+            <p>使用指南与常见问题说明</p>
           </div>
-        </n-tab-pane>
-      </n-tabs>
+        </div>
+        <div class="blog-intro-card__body">
+          <common-view-md :content="helpDescription"/>
+        </div>
+      </section>
+    </div>
+
+    <template v-if="categories.length">
+      <div class="blog-tabs">
+        <div class="blog-tabs__nav-wrap">
+          <div
+              ref="blogTabsRef"
+              class="blog-tabs__nav"
+              :class="{ 'is-jelly-ready': blogTabsIndicatorReady }"
+              role="tablist"
+              aria-label="帮助分类"
+          >
+            <span ref="blogTabsIndicatorRef" class="blog-tabs__indicator" aria-hidden="true"/>
+            <button
+                v-for="(item, index) in categories"
+                :key="item.id ?? item.name"
+                type="button"
+                role="tab"
+                class="blog-tab-btn"
+                :class="{ active: active === index }"
+                :aria-selected="active === index"
+                @click="active = index"
+            >
+              <span class="blog-tab-title">
+                <span>{{ item.name }}</span>
+                <span v-if="articleCountOf(item) > 0" class="blog-tab-count">
+                  {{ articleCountOf(item) }}
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="blog-tabs__panels">
+          <div
+              v-for="(item, index) in categories"
+              :key="(item.id ?? item.name) + '-panel'"
+              v-show="active === index"
+              class="blog-tabs__panel"
+              :class="{ 'bomaos-tab-panel': active === index }"
+              role="tabpanel"
+          >
+            <div class="blog-article-list">
+              <template v-if="item.articleDtoList?.length">
+                <mobile-blog-article-item
+                    v-for="article in item.articleDtoList"
+                    :key="article.id"
+                    :article="article"
+                />
+              </template>
+              <div v-else class="blog-empty">
+                <span class="blog-empty__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5Z"/>
+                    <path d="M5 16.5A2.5 2.5 0 0 1 7.5 14H18"/>
+                    <path d="M9 8.5h5"/>
+                  </svg>
+                </span>
+                <p class="blog-empty__title">该分类暂无文章</p>
+                <p class="blog-empty__desc">更多帮助内容正在整理中</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <div v-else class="blog-empty blog-empty--page">
+      <span class="blog-empty__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5Z"/>
+          <path d="M5 16.5A2.5 2.5 0 0 1 7.5 14H18"/>
+          <path d="M9 8.5h5"/>
+        </svg>
+      </span>
+      <p class="blog-empty__title">暂无帮助文章</p>
+      <p class="blog-empty__desc">更多帮助内容正在整理中</p>
     </div>
   </div>
 </template>
 
 <style scoped lang="less">
-.bomaos_article_header {
-  padding: 25px 20px;
-  background-color: var(--bomaos-color-primary);
+.mobile-blog-page {
+  box-sizing: border-box;
+  min-height: 100%;
+  background: var(--bomaos-back);
 }
 
-/*
- * 页面滚动发生在 n-layout 的内容容器里（顶部从 header 下方 66px 开始），
- * 所以 sticky 的 top 取 0，就能贴在站点头部下方。
- * 注意 sticky 只能加在标签栏上：外层包裹了 n-tabs 的全部面板，
- * 容器太高会被 sticky 的包含块限制住，反而粘不住。
- */
-.blog-tabs-sticky {
-  :deep(.n-tabs-nav) {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: var(--bomaos-background-color);
+.blog-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px 12px;
+  background: var(--bomaos-background-color);
+}
+
+.blog-intro-card {
+  padding: 14px;
+  border: var(--bomaos-border-color);
+  border-radius: 18px;
+  background: var(--bomaos-background-color);
+}
+
+.blog-intro-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.blog-intro-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--bomaos-color-1);
+  color: var(--bomaos-color-primary);
+}
+
+.blog-intro-card__title-wrap {
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    color: var(--bomaos-text-color);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
   }
 
-  :deep(.n-tabs-bar) {
-    height: 3px;
-    border-radius: 3px;
+  p {
+    margin: 2px 0 0;
+    color: var(--bomaos-text-color-2);
+    font-size: 11px;
+    line-height: 1.45;
   }
+}
+
+.blog-intro-card__body {
+  color: var(--bomaos-text-color-2);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+
+  :deep(.markdown-body) {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  :deep(.markdown-body > :first-child) {
+    margin-top: 0;
+  }
+
+  :deep(.markdown-body > :last-child) {
+    margin-bottom: 0;
+  }
+
+  :deep(.markdown-body p) {
+    margin: 0 0 6px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+
+.blog-tabs {
+  display: block;
+}
+
+.blog-tabs__nav-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 9px 12px 8px;
+  border-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--bomaos-text-color) 9%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bomaos-background-color) 84%, transparent) 0%,
+    color-mix(in srgb, var(--bomaos-background-color) 66%, transparent) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+.blog-tabs__nav {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.blog-tabs__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--bg-gradient-from) 75%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.blog-tabs__nav.is-jelly-ready .blog-tabs__indicator {
+  opacity: 1;
+}
+
+.blog-tab-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: var(--bomaos-border-color);
+  border-radius: 999px;
+  background: var(--bomaos-background-color);
+  color: var(--bomaos-text-color-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+
+  &.active {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--bg-gradient-from) 75%, transparent);
+    color: #fff;
+    font-weight: 600;
+
+    .blog-tab-count {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+  }
+}
+
+.blog-tabs__nav.is-jelly-ready .blog-tab-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.blog-tab-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.blog-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bomaos-color-3);
+  color: var(--bomaos-text-color-2);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.blog-article-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 15px 24px;
+}
+
+.blog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 16px;
+  text-align: center;
+
+  &--page {
+    margin: 14px 15px 24px;
+    border: var(--bomaos-border-color);
+    border-radius: 18px;
+    background: var(--bomaos-background-color);
+  }
+}
+
+.blog-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--bomaos-color-1);
+  color: var(--bomaos-color-primary);
+}
+
+.blog-empty__title {
+  margin: 12px 0 0;
+  color: var(--bomaos-text-color);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.blog-empty__desc {
+  margin: 4px 0 0;
+  color: var(--bomaos-text-color-2);
+  font-size: 11px;
+  line-height: 1.5;
 }
 </style>

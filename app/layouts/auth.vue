@@ -4,16 +4,15 @@ import { theme as antdTheme } from 'ant-design-vue';
 import antZhCN from 'ant-design-vue/es/locale/zh_CN';
 import type { StoreSetting } from '~/api/settings/store-setting/model';
 import { useSettingStore } from '~/store/useSettingStore';
-import { useResellerSiteStore } from '~/store/useResellerSiteStore';
 import { useDarkModeStore } from '~/store/useDarkModeStore';
+import { mixHexColor } from '~/utils/theme-color';
 
 const setting = useSettingStore().setting as StoreSetting | null;
-const resellerSiteStore = useResellerSiteStore();
 const darkModeStore = useDarkModeStore();
 const { $isMobile } = useNuxtApp();
 const router = useRouter();
 
-const isMobile = $isMobile();
+const isMobile = computed(() => $isMobile());
 const goBack = () => {
   if (typeof window !== 'undefined' && window.history.length > 1) {
     router.back();
@@ -23,7 +22,7 @@ const goBack = () => {
 };
 const year = new Date().getFullYear();
 const isDark = computed(() => darkModeStore.isDark);
-const primaryColor = computed(() => resellerSiteStore.themeColor || '#409EFF');
+const primaryColor = usePrimaryColor();
 const naiveTheme = computed(() => (isDark.value ? darkTheme : lightTheme));
 const brandIcon = computed(
   () => setting?.websiteIcon || setting?.favicon || '/favicon.svg'
@@ -92,9 +91,9 @@ const themeOverrides = computed(() => {
   return {
     common: {
       primaryColor: primary,
-      primaryColorHover: '#66B1FF',
-      primaryColorPressed: '#3A8EE6',
-      primaryColorSuppl: '#66B1FF',
+      primaryColorHover: mixHexColor(primary, '#ffffff', 0.2),
+      primaryColorPressed: mixHexColor(primary, '#000000', 0.12),
+      primaryColorSuppl: mixHexColor(primary, '#ffffff', 0.2),
       borderRadius: '8px',
       ...(isDark.value
         ? {

@@ -81,6 +81,7 @@ watch(() => props.visible, (newValue) => {
 
 <template>
   <van-popup
+      teleport="body"
       :show="visible"
       position="bottom"
       closeable

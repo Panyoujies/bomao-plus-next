@@ -3,13 +3,16 @@ import { Crisp } from "crisp-sdk-web";
 import {useSettingStore} from "~/store/useSettingStore";
 import {useResellerSiteStore} from "~/store/useResellerSiteStore";
 import {useDarkModeStore} from "~/store/useDarkModeStore";
+import {useSkinStore} from "~/store/useSkinStore";
 import type {StoreSetting} from "~/api/settings/store-setting/model";
 import {getLicensePublicStatus, type PublicLicenseStatus} from "~/api/license";
+import {DEFAULT_THEME_COLOR, mixHexColor} from "~/utils/theme-color";
 import {buildCanonicalUrl} from "#shared/utils/seo";
 
 const settingStore = useSettingStore();
 const resellerStore = useResellerSiteStore();
 const darkModeStore = useDarkModeStore();
+const skinStore = useSkinStore();
 
 await settingStore.fetchSettingInfo();
 
@@ -42,11 +45,7 @@ if (!unavailable.value) {
 const setting = computed(() => settingStore.setting as StoreSetting | null);
 const settingFailed = computed(() => !unavailable.value && !setting.value);
 const retrying = ref(false);
-const primaryColor = computed(() => {
-  const color = resellerStore.themeColor;
-  // themeColor 会写入内联 <style>，只接受 #RRGGBB，避免 CSS 注入
-  return /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#409EFF';
-});
+const primaryColor = usePrimaryColor();
 
 const retryLoadSetting = async () => {
   if (retrying.value) {
@@ -71,20 +70,44 @@ const retryLoadSetting = async () => {
   }
 };
 
-// 白标主题色写到 <html> 的内联样式上，避免被 html.van-theme-dark 中
-// 优先级更高的主色变量覆盖，保证浅色与暗黑模式下都使用分销站点主题色。
+// 用户主题色 / 白标主题色写到 <html> 的内联样式上，避免被
+// html.van-theme-dark 中优先级更高的主色变量覆盖。
 const themeColorStyle = computed(() => {
-  if (!resellerStore.themeColor) {
+  const color = primaryColor.value;
+  if (color.toLowerCase() === DEFAULT_THEME_COLOR.toLowerCase()) {
     return '';
   }
-  const color = primaryColor.value;
   return [
     `--bomaos-color-primary:${color}`,
     `--bomaos-color-primary-border:${color}6b`,
     `--bomaos-color-link:${color}`,
-    `--bomaos-color-danger:${color}`
+    `--bomaos-color-danger:${color}`,
+    `--bg-gradient-from:${color}`,
+    `--bg-gradient-to:${mixHexColor(color, '#000000', 0.2)}`
   ].join(';');
 });
+
+// 自定义皮肤的背景图通过内联变量写入 <html>，值已经过 URL 白名单校验
+const skinStyle = computed(() => {
+  if (skinStore.effectiveSkin !== 'custom' || !skinStore.background) {
+    return '';
+  }
+  const url = skinStore.background.replace(/["\\\n\r]/g, '');
+  return `--skin-bg:url("${url}")`;
+});
+// PC 端前台 .container 宽度由后台商店设置控制，超出范围时回退到默认 1000px
+const containerWidthStyle = computed(() => {
+  const raw = Number(settingStore.setting?.pcContainerWidth ?? 1000);
+  const width = Number.isFinite(raw)
+    ? Math.min(2400, Math.max(600, Math.round(raw)))
+    : 1000;
+  return `--bomaos-pc-container-width:${width}px`;
+});
+const htmlStyle = computed(() =>
+  [themeColorStyle.value, skinStyle.value, containerWidthStyle.value]
+    .filter(Boolean)
+    .join(';')
+);
 
 const { $isMobile } = useNuxtApp();
 
@@ -116,9 +139,10 @@ useHead({
   // 主题 class 在服务端就写入 <html>，避免刷新时先亮后暗
   htmlAttrs: {
     class: computed(() =>
-      darkModeStore.isDark ? 'van-theme-dark dark' : 'van-theme-light'
+      darkModeStore.isDark ? 'van-theme-dark dark' : 'light van-theme-light'
     ),
-    style: themeColorStyle
+    style: htmlStyle,
+    'data-skin': computed(() => skinStore.effectiveSkin)
   },
   title: computed(() =>
     unavailable.value ? '分销站点暂不可用' : setting.value?.websiteName || ''

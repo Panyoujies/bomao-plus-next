@@ -14,6 +14,17 @@ memberStore.fetchMemberInfo();
 
 const { info } = storeToRefs(useMemberStore());
 
+/* 记录标签：0 消费记录，1 充值记录 */
+const active = ref(0);
+const walletTabsRef = ref<HTMLElement | null>(null);
+const walletTabsIndicatorRef = ref<HTMLElement | null>(null);
+const { ready: walletTabsIndicatorReady } = useJellyIndicator(
+    walletTabsRef,
+    walletTabsIndicatorRef,
+    active,
+    { buttonSelector: '.wallet-tab-btn' }
+);
+
 /* 金额充值 */
 const showRecharge = ref<boolean>(false);
 const onRecharge = () => {
@@ -47,141 +58,434 @@ useHead({
 </script>
 
 <template>
-  <div>
-    <n-card
-        :bordered="false"
-        :segmented="{
-                  content: true,
-                  footer: 'soft'
-                }"
-        title="我的钱包"
-        :content-style="{padding: '20px'}"
-    >
-      <template #header-extra>
-        <div style="display: flex; justify-content: center;">
-          <a-space :size="15">
-            <n-button
-                v-if="features.cardExchange"
-                strong
-                secondary
-                type="warning"
-                size="medium"
-                @click="onExchange"
-            >
-              <template #icon>
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 1024 1024">
-                  <path d="M508.2112 917.248a411.4432 411.4432 0 1 1 411.4944-411.4432 411.904 411.904 0 0 1-411.4944 411.4432z m0-751.2064a339.7632 339.7632 0 1 0 339.8144 339.7632 340.1728 340.1728 0 0 0-339.8144-339.7632z" fill="currentColor"></path>
-                  <path d="M661.1456 458.7008H342.3744a35.84 35.84 0 0 1 0-71.68h238.4384l-36.1984-40.2944a35.84 35.84 0 1 1 53.3504-47.872l89.856 100.096a35.84 35.84 0 0 1-26.6752 59.7504zM432.2304 693.2992a35.5328 35.5328 0 0 1-26.6752-11.9296l-89.856-100.096a35.84 35.84 0 0 1 26.6752-59.7504h318.7712a35.84 35.84 0 0 1 0 71.68H422.7072l36.1984 40.3456a35.84 35.84 0 0 1-26.6752 59.7504z" fill="currentColor"></path>
-                </svg>
-              </template>
-              卡密兑换
-            </n-button>
-            <n-button strong secondary type="primary" size="medium" @click="onRecharge">
-              <template #icon>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"  width="32" height="32">
-                  <path d="M506.1 922.7c-222.4 0-403.3-184.9-403.3-412.2S283.7 98.2 506.1 98.2c164.2 0 310.6 100.3 373.1 255.4 8.5 21.1-1.7 45.1-22.8 53.6-21.2 8.5-45.1-1.7-53.6-22.8C753 260.6 636.5 180.6 506.2 180.6c-176.9 0-320.9 147.9-320.9 329.8s144 329.8 320.9 329.8c161.2 0 298-123.7 318.3-287.8 2.8-22.6 23.5-38.7 46-35.8 22.6 2.8 38.6 23.4 35.9 46-25.5 205.3-197.5 360.1-400.3 360.1z" fill="currentColor"></path>
-                  <path d="M846.5 423.2c-4.1 0-8.2-0.6-12.2-1.8l-130.8-40.5c-21.7-6.7-33.9-29.8-27.2-51.6 6.7-21.8 29.8-34 51.6-27.2l90.9 28.1 27.7-94c6.4-21.8 29.4-34.3 51.2-27.9 21.8 6.4 34.3 29.4 27.9 51.2l-39.5 134.1c-3.1 10.6-10.3 19.5-20.1 24.7-6.1 3.3-12.8 4.9-19.5 4.9zM613.9 516.3H395.5c-22.8 0-41.2-18.5-41.2-41.2s18.5-41.2 41.2-41.2h218.4c22.8 0 41.2 18.5 41.2 41.2s-18.4 41.2-41.2 41.2zM613.9 641.5H395.5c-22.8 0-41.2-18.5-41.2-41.2s18.5-41.2 41.2-41.2h218.4c22.8 0 41.2 18.5 41.2 41.2s-18.4 41.2-41.2 41.2z" fill="currentColor"></path>
-                  <path d="M504.7 722.6c-22.8 0-41.2-18.5-41.2-41.2V494.1c0-22.8 18.5-41.2 41.2-41.2s41.2 18.5 41.2 41.2v187.3c0 22.8-18.4 41.2-41.2 41.2z" fill="currentColor"></path>
-                  <path d="M488.4 491.3c-10.5 0-21.1-4-29.1-12.1l-83.7-83.6c-16.1-16.1-16.1-42.2 0-58.3 16.1-16.1 42.2-16.1 58.3 0l83.7 83.6c16.1 16.1 16.1 42.2 0 58.3-8.1 8.1-18.7 12.1-29.2 12.1z" fill="currentColor"></path>
-                  <path d="M519.4 491.3c-10.5 0-21.1-4-29.1-12.1-16.1-16.1-16.1-42.2 0-58.3l85.2-85.2c16.1-16.1 42.2-16.1 58.3 0 16.1 16.1 16.1 42.2 0 58.3l-85.2 85.2c-8.1 8.1-18.6 12.1-29.2 12.1z" fill="currentColor"></path>
-                </svg>
-              </template>
-              余额充值
-            </n-button>
-          </a-space>
+  <div class="desktop-wallet">
+    <section class="wallet-hero">
+      <svg class="wallet-hero__watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="8"/>
+        <path d="M60 26 88 52 60 94 32 52 60 26Z" fill="currentColor"/>
+        <path d="M32 52h56M60 26v68" stroke="currentColor" stroke-width="4" opacity=".7"/>
+      </svg>
+
+      <div class="wallet-hero__top">
+        <span class="wallet-hero__eyebrow">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="13" rx="2.5"/>
+            <path d="M3 10h18"/>
+            <circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+          我的金额
+        </span>
+        <span class="wallet-hero__badge">钱包账户</span>
+      </div>
+
+      <div class="wallet-hero__main">
+        <div class="wallet-hero__balance">
+          <div class="wallet-hero__amount">
+            <span class="wallet-hero__value">{{ formatAmount(info?.balance) }}</span>
+            <span class="wallet-hero__unit">金额</span>
+          </div>
         </div>
-      </template>
-      <a-row :gutter="15">
-        <a-col :span="8">
-          <div class="wallet-wrapper">
-            <div>
-              <div class="user-item-name">当前余额</div>
-              <p class="user-item-count">{{ formatAmount(info?.balance) }}</p>
-              <div class="user-item-desc">CNY</div>
-            </div>
+        <div class="wallet-hero__stats">
+          <div v-if="features.inviteRebate" class="wallet-hero-stat">
+            <span>积分</span>
+            <strong>{{ formatAmount(info?.rebateAmount) }}</strong>
           </div>
-        </a-col>
-        <a-col v-if="features.inviteRebate" :span="8">
-          <div class="wallet-wrapper">
-            <div>
-              <div class="user-item-name">积分</div>
-              <p class="user-item-count">{{ formatAmount(info?.rebateAmount) }}</p>
-              <div class="user-item-desc">POINTS</div>
-            </div>
+          <div class="wallet-hero-stat">
+            <span>已消费</span>
+            <strong>{{ formatAmount(info?.totalOrdersAmount) }}</strong>
           </div>
-        </a-col>
-        <a-col :span="8">
-          <div class="wallet-wrapper">
-            <div>
-              <div class="user-item-name">已消费</div>
-              <p class="user-item-count">{{ formatAmount(info?.totalOrdersAmount) }}</p>
-              <div class="user-item-desc">CNY</div>
-            </div>
-          </div>
-        </a-col>
-      </a-row>
-      <a-divider style="margin: 15px 0"/>
-      <common-view-md :content="setting.rechargeNotice as string" />
-    </n-card>
-    <div style="margin-top: 15px">
-      <n-card :bordered="false" content-style="padding: 0;">
-        <n-tabs
-            type="line"
-            size="large"
-            :bar-width="20"
-            :tabs-padding="20"
-            animated
-            :pane-style="{ padding: '20px', width: 'auto' }"
+        </div>
+      </div>
+
+      <div class="wallet-hero__actions">
+        <button type="button" class="wallet-action wallet-action--primary" @click="onRecharge">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8v8M8 12h8"/>
+          </svg>
+          余额充值
+        </button>
+        <button v-if="features.cardExchange" type="button" class="wallet-action wallet-action--ghost" @click="onExchange">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="12" rx="2.5"/>
+            <path d="M7 10h4M7 14h7"/>
+          </svg>
+          卡密兑换
+        </button>
+      </div>
+    </section>
+
+    <section v-if="setting.rechargeNotice" class="wallet-notice-card">
+      <div class="wallet-notice-card__head">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+        <span>充值须知</span>
+      </div>
+      <div class="wallet-notice-card__body">
+        <common-view-md :content="setting.rechargeNotice as string" />
+      </div>
+    </section>
+
+    <section class="wallet-records-card">
+      <div
+          ref="walletTabsRef"
+          class="wallet-tabs"
+          :class="{ 'is-jelly-ready': walletTabsIndicatorReady }"
+          role="tablist"
+          aria-label="钱包记录"
+      >
+        <span ref="walletTabsIndicatorRef" class="wallet-tabs__indicator" aria-hidden="true"/>
+        <button
+            type="button"
+            role="tab"
+            class="wallet-tab-btn"
+            :class="{ active: active === 0 }"
+            :aria-selected="active === 0"
+            @click="active = 0"
         >
-          <n-tab-pane name="消费记录">
-            <desktop-user-wallet-recharge-expenses />
-          </n-tab-pane>
-          <n-tab-pane name="充值记录">
-            <desktop-user-wallet-recharge-record />
-          </n-tab-pane>
-        </n-tabs>
-      </n-card>
-    </div>
+          消费记录
+        </button>
+        <button
+            type="button"
+            role="tab"
+            class="wallet-tab-btn"
+            :class="{ active: active === 1 }"
+            :aria-selected="active === 1"
+            @click="active = 1"
+        >
+          充值记录
+        </button>
+      </div>
+      <div class="wallet-records-card__body">
+        <div
+            v-show="active === 0"
+            :class="{ 'bomaos-tab-panel': active === 0 }"
+        >
+          <desktop-user-wallet-recharge-expenses />
+        </div>
+        <div
+            v-show="active === 1"
+            :class="{ 'bomaos-tab-panel': active === 1 }"
+        >
+          <desktop-user-wallet-recharge-record />
+        </div>
+      </div>
+    </section>
+
     <desktop-user-wallet-recharge-card-exchange v-if="features.cardExchange" v-model:visible="showExchange" />
-    <desktop-user-wallet-recharge-submit v-model:visible="showRecharge"  @done="openQrcodePayment"/>
+    <desktop-user-wallet-recharge-submit v-model:visible="showRecharge" @done="openQrcodePayment"/>
     <desktop-user-wallet-recharge-submit-components-payment-confirm v-model:visible="showPaymentResult" :payment-result="paymentResult" />
   </div>
 </template>
 
 <style scoped lang="less">
-.wallet-wrapper {
+.desktop-wallet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wallet-hero {
   position: relative;
+  overflow: hidden;
   box-sizing: border-box;
-  background-color: var(--bomaos-gray-1);
-  padding: 15px 0;
-  border-radius: 3px;
+  padding: 18px 20px 17px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--bg-gradient-from) 75%, transparent);
+  color: #fff;
 
-  &>div {
-    position: relative;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
   }
 
-  div {
-    text-align: center;
+  &::before {
+    top: -72px;
+    right: -50px;
+    width: 172px;
+    height: 172px;
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  &::after {
+    left: -46px;
+    bottom: -82px;
+    width: 156px;
+    height: 156px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.wallet-hero__watermark {
+  position: absolute;
+  top: 2px;
+  right: -4px;
+  width: 124px;
+  height: 124px;
+  color: #fff;
+  opacity: 0.13;
+  pointer-events: none;
+  transform: rotate(-10deg);
+}
+
+.wallet-hero__top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wallet-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  backdrop-filter: blur(4px);
+}
+
+.wallet-hero__badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.16);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+}
+
+.wallet-hero__main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.wallet-hero__amount {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1;
+}
+
+.wallet-hero__value {
+  color: #fff;
+  font-size: 38px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.wallet-hero__unit {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.wallet-hero__stats {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.wallet-hero-stat {
+  min-width: 96px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.13);
+  text-align: right;
+
+  span {
+    display: block;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  strong {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    color: #fff;
     font-size: 16px;
-    p {
-      font-size: 24px;
-      font-weight: 600;
-    }
-
-    .user-item-desc {
-      font-size: 12px;
-      color: #aaaeb3;
-    }
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-:deep(.n-tabs .n-tabs-bar) {
-  height: 4px;
-  bottom: 8px !important;
-  border-radius: 4px !important;
+.wallet-hero__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
 }
 
-:deep(.n-tabs .n-tabs-tab-pad) {
-  width: 20px;
+.wallet-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+
+  &:active {
+    opacity: 0.88;
+    transform: scale(0.98);
+  }
+}
+
+.wallet-action--primary {
+  background: #fff;
+  color: var(--bg-gradient-from);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+}
+
+.wallet-action--ghost {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+
+.wallet-notice-card {
+  padding: 13px 15px;
+  border: var(--bomaos-border-color);
+  border-radius: 16px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.wallet-notice-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--bomaos-text-color);
+  font-size: 13px;
+  font-weight: 600;
+
+  svg {
+    color: var(--bomaos-color-primary);
+  }
+}
+
+.wallet-notice-card__body {
+  color: var(--bomaos-text-color-2);
+  font-size: 12px;
+  line-height: 1.7;
+
+  :deep(.markdown-body) {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  :deep(.markdown-body > :first-child) {
+    margin-top: 0;
+  }
+
+  :deep(.markdown-body > :last-child) {
+    margin-bottom: 0;
+  }
+}
+
+.wallet-records-card {
+  overflow: hidden;
+  border: var(--bomaos-border-color);
+  border-radius: 16px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.wallet-tabs {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 14px 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bomaos-gray-2);
+}
+
+.wallet-tabs__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--bomaos-color-primary);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--bomaos-color-primary) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.wallet-tabs.is-jelly-ready .wallet-tabs__indicator {
+  opacity: 1;
+}
+
+.wallet-tab-btn {
+  position: relative;
+  z-index: 1;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bomaos-text-color-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+
+  &.active {
+    background: var(--bomaos-color-primary);
+    color: #fff;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--bomaos-color-primary) 30%, transparent);
+  }
+}
+
+.wallet-tabs.is-jelly-ready .wallet-tab-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.wallet-records-card__body {
+  padding: 12px 14px 16px;
 }
 </style>

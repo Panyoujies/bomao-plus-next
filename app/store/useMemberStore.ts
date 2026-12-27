@@ -4,6 +4,8 @@
 import {defineStore} from 'pinia';
 import type {Member} from "@/api/member/member/model";
 import {getMemberInfo} from "@/api/member/member";
+import {useThemeColorStore} from "~/store/useThemeColorStore";
+import {useSkinStore} from "~/store/useSkinStore";
 
 export interface MemberState {
   info: Member | null;
@@ -32,6 +34,9 @@ export const useMemberStore = defineStore('member', {
       const promise = getMemberInfo()
         .then((result) => {
           this.info = result;
+          // 会员资料里的主题色、皮肤作为跨设备同步的来源；旧接口不返回时保留本机选择
+          useThemeColorStore().syncFromMember(result?.themeColor);
+          useSkinStore().syncFromMember(result?.skin, result?.skinBg);
           return result;
         })
         .catch((error: any) => {
@@ -49,6 +54,9 @@ export const useMemberStore = defineStore('member', {
     },
     removeInfo() {
       this.info = null;
+      // 退出登录后清除个人主题和皮肤，避免下一个账号沿用上一个用户的设置
+      useThemeColorStore().reset();
+      useSkinStore().reset();
     }
   },
   persist: {

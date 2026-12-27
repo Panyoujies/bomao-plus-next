@@ -110,7 +110,8 @@ onBeforeUnmount(() => {
                   round
                   :size="23"
                   object-fit="cover"
-                  :src="info?.avatar ? info?.avatar : '/assets/images/avatar.svg'"
+                  :src="info?.avatar || '/assets/images/avatar.svg'"
+                  fallback-src="/assets/images/avatar.svg"
               />
             </button>
           </nuxt-link>

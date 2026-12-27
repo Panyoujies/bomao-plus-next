@@ -145,3 +145,8 @@ export async function uploadMemberAvatar(file: File | Blob) {
   }
   return Promise.reject(new Error(res.message || '头像上传失败'));
 }
+
+/** 上传皮肤自定义背景图，复用会员图片上传接口 */
+export async function uploadMemberSkinBackground(file: File | Blob) {
+  return uploadMemberAvatar(file);
+}

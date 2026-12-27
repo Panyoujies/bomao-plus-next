@@ -56,6 +56,20 @@ const submitWithdrawal = ()  => {
   showWithdrawal.value = true;
 }
 
+const active = ref(0);
+const spreadTabsRef = ref<HTMLElement | null>(null);
+const spreadTabsIndicatorRef = ref<HTMLElement | null>(null);
+const { ready: spreadTabsIndicatorReady } = useJellyIndicator(
+    spreadTabsRef,
+    spreadTabsIndicatorRef,
+    active,
+    { buttonSelector: '.spread-tab-btn' }
+);
+const spreadTabs = ['邀请用户', '返利订单', '积分划转/提现'];
+const rebateAnnouncement = computed(() =>
+  String(setting.rebateAnnouncement || '').trim()
+);
+
 useHead({
   title: '邀请返利 - ' + setting.websiteName,
   meta: [
@@ -66,220 +80,631 @@ useHead({
 </script>
 
 <template>
-  <div>
-    <n-card :bordered="false">
-      <n-row gutter="15">
-        <n-col :span="13">
-          <div class="bomaos-spread">
-            <div class="left">
-              邀请下单返积分{{ info?.rebatePercentage ?? 0 }}%
-              <div class="desc">有渠道可联系站长提升积分比例哦</div>
-              <div class="url-wrapper" @click="onCopySidUrl(inviteUrl)">{{inviteUrl}}</div>
+  <div class="desktop-spread-page">
+    <div class="spread-overview-grid">
+      <section class="spread-hero">
+        <svg class="spread-hero__watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <circle cx="82" cy="26" r="14" stroke="currentColor" stroke-width="8"/>
+          <circle cx="34" cy="60" r="14" stroke="currentColor" stroke-width="8"/>
+          <circle cx="82" cy="94" r="14" stroke="currentColor" stroke-width="8"/>
+          <path d="m46 53 24-20M46 67l24 20" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+
+        <div class="spread-hero__top">
+          <span class="spread-hero__eyebrow">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="2.5"/>
+              <circle cx="6" cy="12" r="2.5"/>
+              <circle cx="18" cy="19" r="2.5"/>
+              <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>
+            </svg>
+            邀请返利
+          </span>
+          <span class="spread-hero__rate">返利 {{ info?.rebatePercentage ?? 0 }}%</span>
+        </div>
+
+        <div class="spread-hero__main">
+          <div class="spread-hero__info">
+            <h2 class="spread-hero__title">邀请好友下单</h2>
+            <p class="spread-hero__sub">邀请下单返积分 {{ info?.rebatePercentage ?? 0 }}%</p>
+            <p class="spread-hero__desc">有渠道可联系站长提升返利比例哦</p>
+          </div>
+          <div class="spread-hero__qr">
+            <div class="spread-hero__qr-code">
+              <n-qr-code
+                  v-if="inviteUrl"
+                  :value="inviteUrl"
+                  :size="76"
+                  :padding="5"
+              />
+              <span v-else class="spread-hero__qr-placeholder">···</span>
             </div>
-            <div style="background-color: var(--bomaos-background-color); border: 1px solid rgb(0 0 0 / 9%); border-radius: 8px !important">
-              <n-qr-code :value="inviteUrl" :size="90" :padding="10"/>
+            <span class="spread-hero__qr-label">扫码邀请好友</span>
+          </div>
+        </div>
+
+        <div
+            class="spread-link"
+            role="button"
+            tabindex="0"
+            @click="onCopySidUrl(inviteUrl)"
+            @keyup.enter="onCopySidUrl(inviteUrl)"
+        >
+          <span class="spread-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/>
+              <path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/>
+            </svg>
+          </span>
+          <span class="spread-link__url">{{ inviteUrl || '推广链接生成中...' }}</span>
+          <span class="spread-link__copy">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="11" height="12" rx="2"/>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+            </svg>
+            复制
+          </span>
+        </div>
+      </section>
+
+      <section class="spread-wallet-card">
+        <div class="spread-wallet-card__head">
+          <div>
+            <span class="spread-wallet-card__label">我的返利积分</span>
+            <div class="spread-wallet-card__amount">
+              {{ formatAmount(info?.rebateAmount) }}<small>积分</small>
             </div>
           </div>
-        </n-col>
-        <n-col :span="11">
-          <n-row gutter="15">
-            <n-col :span="12">
-              <div class="user-sidebar-count">
-                <svg class="icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="200" height="200" fill="none">
-                  <path d="M312.543296 325.591473c14.818497 8.804527 33.983999 3.955078 42.814108-10.868535 33.795711-56.784284 92.344175-90.626044 156.723438-90.626044 0.213871 0 0.426719 0 0.64059 0 64.673975 0.224104 123.06485 34.177404 156.204621 90.823542 5.810333 9.933233 16.252149 15.46932 26.988678 15.46932 5.352915 0 10.782577-1.37737 15.738449-4.28049 14.890128-8.708336 19.902282-27.838022 11.18883-42.72815-44.415582-75.934436-122.886795-121.448026-209.907731-121.752971-0.289596 0-0.568958 0-0.864694 0-86.609567 0-165.217902 45.239344-210.395848 121.148198C292.854884 297.600979 297.719682 316.76648 312.543296 325.591473z" p-id="1907"></path>
-                  <path d="M830.997288 344.93503c-0.37146 0-42.315758 1.189082-57.226353 4.51892l-17.339924 3.944845c-55.289234 12.658298-169.981393 38.910195-251.04464 38.910195-0.483001 0-0.966001-0.005117-1.449002-0.005117-93.243661-0.37146-230.755548-35.265178-270.65221-45.945425-8.367575-2.24718-23.648606-3.365654-32.397874-3.853771-1.01205-0.051165-3.578502-0.101307-5.510504-0.051165l-1.174756 0c-0.218988 0-0.436952 0-0.655939 0-41.126676 0-75.049277 15.164375-98.134041 43.881416-20.090571 24.991184-30.770817 59.107189-30.893614 98.642624-0.091074 27.90863 7.163143 55.05592 20.939915 78.420047l131.330094 224.198202c0.381693 0.661056 0.787946 1.296529 1.214664 1.916653 23.369244 44.593638 66.621327 72.258721 113.995287 72.522734l355.823008 0.976234c50.785663 0 91.876524-25.027 116.252701-70.616314 0.584308-0.803295 1.13894-1.63729 1.657756-2.506077l132.667555-223.049029c13.970176-23.333428 21.397333-50.414203 21.48329-78.308507C960.146717 401.61289 909.605623 345.245092 830.997288 344.93503zM884.787378 534.777773c-0.01535 0.025583-0.030699 0.056282-0.046049 0.080841l-130.262786 218.99776c-1.529843 1.845021-2.867304 3.89368-3.970428 6.120394-13.304004 26.91807-34.395368 40.566928-62.599733 40.566928l-355.650069-0.976234c-24.746614-0.137123-47.791469-16.023952-60.139705-41.462321-0.960885-1.982144-2.12029-3.828188-3.441379-5.51562L139.313929 531.75288c-8.118911-13.776771-12.384052-29.876448-12.32777-46.575782 0.076748-25.224498 5.993504-45.8697 17.111726-59.70173 11.118222-13.827937 27.288506-20.553105 49.402153-20.553105 0.14224 0 0.284479 0 0.426719 0l3.853771-0.030699c6.964622 0.391926 16.86204 1.281179 19.323091 1.805112 41.762149 11.178597 185.836499 47.673789 286.589181 48.075949 88.500637 0.554632 204.346061-26.210965 266.671549-40.48097l16.994046-3.864004c6.176676-1.286296 33.867342-2.740414 43.516096-3.024893 58.105373 0.229221 66.63156 50.811246 66.539462 80.936357C897.363811 505.012865 892.997364 521.072633 884.787378 534.777773z" p-id="1908"></path>
-                  <path d="M397.273049 498.892471c-17.248849 0-31.233352 13.985526-31.233352 31.233352l0 28.732391c0 17.248849 13.985526 31.233352 31.233352 31.233352s31.233352-13.985526 31.233352-31.233352L428.506401 530.126846C428.506401 512.877997 414.521898 498.892471 397.273049 498.892471z" p-id="1909"></path>
-                  <path d="M627.12911 498.892471c-17.248849 0-31.233352 13.985526-31.233352 31.233352l0 28.732391c0 17.248849 13.985526 31.233352 31.233352 31.233352s31.233352-13.985526 31.233352-31.233352L658.362462 530.126846C658.362462 512.877997 644.37796 498.892471 627.12911 498.892471z" p-id="1910"></path>
-                  <path d="M585.822332 632.601752c-14.259772-9.400091-33.552164-5.429663-43.159986 8.703219-0.121773 0.178055-12.343119 17.848507-30.750351 17.848507-17.833157 0-29.083385-16.272615-29.886681-17.46272-9.18622-14.417361-28.264741-18.794042-42.819225-9.734712-14.650675 9.099239-19.145036 28.361955-10.039657 43.012629 10.767228 17.324574 40.313148 46.65253 82.746586 46.65253 42.219567 0 72.121598-29.098735 83.137489-46.291302C604.260264 660.94324 600.082104 642.012076 585.822332 632.601752z" p-id="1911"></path>
-                </svg>
-                <p class="user-item-count">{{ info?.totalOrdersCount ?? 0 }}</p>
-                <div class="user-item-name">订单总数</div>
-              </div>
-              <n-button type="primary" size="large"  strong secondary style="width: 100%;" @click="submitTransfer">
-                积分转金额
-              </n-button>
-            </n-col>
-            <n-col :span="12">
-              <div class="user-sidebar-count" style="cursor: pointer;">
-                <p class="user-item-count">
-                  <n-number-animation :from="0.00" :to="Number(info?.rebateAmount ?? 0)" :active="true" :precision="2"/>
-                </p>
-                <div class="user-item-name">积分总数</div>
-              </div>
-              <n-button type="info" size="large" strong secondary style="width: 100%;" @click="submitWithdrawal">
-                提现积分
-              </n-button>
-            </n-col>
-          </n-row>
-        </n-col>
-      </n-row>
-      <a-divider style="margin: 20px 0"/>
-      <common-view-md :content="setting.rebateAnnouncement as string" />
-    </n-card>
-    <n-card :bordered="false" content-style="padding: 0;" style="margin-top: 15px">
-      <n-tabs
-          type="line"
-          size="large"
-          :bar-width="20"
-          :tabs-padding="20"
-          animated
-          :pane-style="{ padding: '20px', width: 'auto' }"
+          <span class="spread-wallet-card__badge">返利账户</span>
+        </div>
+
+        <div class="spread-wallet-card__stats">
+          <div class="spread-stat">
+            <strong>{{ info?.totalInviteCount ?? 0 }}</strong>
+            <span>邀请用户</span>
+          </div>
+          <div class="spread-stat">
+            <strong>{{ info?.totalInviteOrdersCount ?? 0 }}</strong>
+            <span>邀请订单</span>
+          </div>
+          <div class="spread-stat">
+            <strong>{{ info?.totalRebateOrdersCount ?? 0 }}</strong>
+            <span>返利订单</span>
+          </div>
+        </div>
+
+        <div class="spread-wallet-card__actions">
+          <button type="button" class="spread-action spread-action--primary" @click="submitTransfer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                 stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 8h14M14 4l4 4-4 4"/>
+              <path d="M20 16H6M10 12l-4 4 4 4"/>
+            </svg>
+            积分划转到金额
+          </button>
+          <button type="button" class="spread-action spread-action--ghost" @click="submitWithdrawal">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                 stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/>
+              <path d="M5 19h14"/>
+            </svg>
+            积分提现
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <section v-if="rebateAnnouncement" class="spread-notice-card">
+      <div class="spread-notice-card__head">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+        <span>返利说明</span>
+      </div>
+      <div class="spread-notice-card__body">
+        <common-view-md :content="rebateAnnouncement"/>
+      </div>
+    </section>
+
+    <section class="spread-records-card">
+      <div
+          ref="spreadTabsRef"
+          class="spread-tabs"
+          :class="{ 'is-jelly-ready': spreadTabsIndicatorReady }"
+          role="tablist"
+          aria-label="返利记录"
       >
-        <n-tab-pane name="1" tab="邀请用户">
-          <!-- 订单统计 -->
-          <desktop-user-spread-record-member :key="`member-${recordKey}`" />
-        </n-tab-pane>
-        <n-tab-pane name="2" tab="返利订单">
-          <!-- 订单统计 -->
-          <desktop-user-spread-record-orders :key="`orders-${recordKey}`" />
-        </n-tab-pane>
-        <n-tab-pane name="3" tab="积分划转/提现">
-          <!-- 提现记录 -->
-          <desktop-user-spread-record-withdraw :key="`withdraw-${recordKey}`" />
-        </n-tab-pane>
-      </n-tabs>
-    </n-card>
-    <desktop-user-spread-transfer v-model:visible="showTransfer" @done="refreshRecords" />
-    <desktop-user-spread-withdraw v-model:visible="showWithdrawal" @done="refreshRecords" />
+        <span ref="spreadTabsIndicatorRef" class="spread-tabs__indicator" aria-hidden="true"/>
+        <button
+            v-for="(tab, index) in spreadTabs"
+            :key="tab"
+            type="button"
+            role="tab"
+            class="spread-tab-btn"
+            :class="{ active: active === index }"
+            :aria-selected="active === index"
+            @click="active = index"
+        >
+          {{ tab }}
+        </button>
+      </div>
+      <div class="spread-records-card__body">
+        <div
+            v-show="active === 0"
+            :class="{ 'bomaos-tab-panel': active === 0 }"
+        >
+          <desktop-user-spread-record-member :key="`member-${recordKey}`"/>
+        </div>
+        <div
+            v-show="active === 1"
+            :class="{ 'bomaos-tab-panel': active === 1 }"
+        >
+          <desktop-user-spread-record-orders :key="`orders-${recordKey}`"/>
+        </div>
+        <div
+            v-show="active === 2"
+            :class="{ 'bomaos-tab-panel': active === 2 }"
+        >
+          <desktop-user-spread-record-withdraw :key="`withdraw-${recordKey}`"/>
+        </div>
+      </div>
+    </section>
+
+    <desktop-user-spread-transfer v-model:visible="showTransfer" @done="refreshRecords"/>
+    <desktop-user-spread-withdraw v-model:visible="showWithdrawal" @done="refreshRecords"/>
   </div>
 </template>
 
 <style scoped lang="less">
-:deep(.n-card > .n-card__content) {
-  padding: 20px;
-}
-
-.user-sidebar-count {
+.desktop-spread-page {
   display: flex;
-  flex-flow: wrap;
-  justify-content: center;
   flex-direction: column;
-  align-items: center;
+  gap: 14px;
 }
 
-.user-sidebar-count {
-  width: 100%;
-  padding: 5px 15px;
-  margin-bottom: 10px;
+.spread-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 14px;
+}
+
+.spread-hero {
   position: relative;
-  border-radius: 5px;
+  overflow: hidden;
   box-sizing: border-box;
-  background-color: #edf1f4;
-  -webkit-transition: all .2s linear;
-  transition: all .2s linear;
+  padding: 17px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--bg-gradient-from) 75%, transparent);
+  color: #fff;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  &::before {
+    top: -74px;
+    right: -48px;
+    width: 176px;
+    height: 176px;
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  &::after {
+    left: -46px;
+    bottom: -82px;
+    width: 156px;
+    height: 156px;
+    background: rgba(255, 255, 255, 0.06);
+  }
 }
 
-.user-sidebar-count .withdraw {
-  cursor: pointer;
-  background: rgb(26 137 250);
-  color: var(--bomaos-white);
+.spread-hero__watermark {
   position: absolute;
-  right: 0;
-  top: 0;
-  font-size: 12px;
-  padding: 2px 7px;
-  border-radius: 0 10px 0 5px;
-  z-index: 1;
+  right: -6px;
+  bottom: -22px;
+  width: 120px;
+  height: 120px;
+  color: #fff;
+  opacity: 0.1;
+  transform: rotate(-8deg);
+  pointer-events: none;
 }
 
-.user-sidebar-count svg {
-  position: absolute;
-  width: 80px;
-  height: 80px;
-  fill: #1a89fa17;
-  right: 5px;
-  top: 5px;
-}
-
-.user-sidebar-count > div {
+.spread-hero__top {
   position: relative;
-  color: #b1b1b1;
-  font-size: 13px;
-  margin-top: 1px;
-}
-
-.user-sidebar-count p {
-  line-height: 1.2;
-  font-size: 24px;
-  font-weight: 600;
-  margin-bottom: 0;
-}
-
-.bomaos-record :deep(.n-tabs .n-tabs-nav-scroll-content) {
-  border-bottom: 1px solid #f3f4f4;
-  padding: 5px 0;
-}
-
-:deep(.n-tabs .n-tabs-bar) {
-  height: 4px;
-  bottom: 8px;
-  border-radius: 4px;
-}
-
-.bomaos-record :deep(.n-tabs .n-tabs-nav .n-tabs-nav__suffix) {
-  border-bottom: 1px solid #f3f4f4;
-  padding-right: 20px;
-  font-size: 18px;
-}
-
-.bomaos-record :deep(.n-tabs .n-tab-pane) {
-  padding: 20px;
-}
-
-.left {
-  font-weight: 600;
-  font-size: 18px;
-  height: 111px;
-  margin-right: 10px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-}
-
-.left .desc {
-  font-weight: 400;
-  font-size: 12px;
-  color: #1a89fa;
-  padding: 0 0 0.21333rem;
-}
-
-.left .url-wrapper {
-  font-weight: 400;
-  padding: 3px 8px;
-  background-color: #edf1f4;
-  font-size: 12px;
-  border-radius: 10px;
-  margin-top: 10px;
-  cursor: pointer;
-}
-
-.bomaos-spread {
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
 }
 
-:deep(.n-tabs .n-tabs-bar) {
-  height: 4px;
-  bottom: 8px !important;
-  border-radius: 4px !important;
+.spread-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-:deep(.n-tabs .n-tabs-tab-pad) {
-  width: 20px;
+.spread-hero__rate {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.16);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-/* 深色主题适配 */
-html.van-theme-dark .user-sidebar-count {
-  background-color: var(--bomaos-surface-soft);
+.spread-hero__main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
 }
 
-html.van-theme-dark .left .url-wrapper {
-  background-color: var(--bomaos-surface-soft);
+.spread-hero__info {
+  flex: 1;
+  min-width: 0;
 }
 
-html.van-theme-dark .bomaos-record :deep(.n-tabs .n-tabs-nav-scroll-content) {
-  border-bottom-color: #45494a;
+.spread-hero__title {
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.spread-hero__sub {
+  margin: 5px 0 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.spread-hero__desc {
+  margin: 3px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+}
+
+.spread-hero__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.spread-hero__qr-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+}
+
+.spread-hero__qr-placeholder {
+  color: #999;
+  font-size: 20px;
+}
+
+.spread-hero__qr-label {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 10px;
+}
+
+.spread-link {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  min-height: 40px;
+  margin-top: 13px;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.18s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}
+
+.spread-link__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.spread-link__url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spread-link__copy {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--bg-gradient-from);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.spread-wallet-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 16px;
+  border: var(--bomaos-border-color);
+  border-radius: 18px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.spread-wallet-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.spread-wallet-card__label {
+  color: var(--bomaos-text-color-2);
+  font-size: 12px;
+}
+
+.spread-wallet-card__amount {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 5px;
+  color: var(--bomaos-color-primary);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.1;
+
+  small {
+    color: var(--bomaos-text-color-2);
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+.spread-wallet-card__badge {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bomaos-color-1);
+  color: var(--bomaos-color-primary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.spread-wallet-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 13px;
+  padding: 10px 0;
+  border-radius: 12px;
+  background: var(--bomaos-gray-1);
+}
+
+.spread-stat {
+  text-align: center;
+
+  strong {
+    display: block;
+    color: var(--bomaos-color-dark);
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  span {
+    display: block;
+    margin-top: 2px;
+    color: var(--bomaos-text-color-2);
+    font-size: 10px;
+  }
+}
+
+.spread-wallet-card__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 13px;
+}
+
+.spread-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.18s ease, transform 0.15s ease;
+
+  &:active {
+    opacity: 0.88;
+    transform: scale(0.98);
+  }
+}
+
+.spread-action--primary {
+  border: 0;
+  background: var(--bomaos-color-primary);
+  color: #fff;
+  box-shadow: 0 5px 14px -8px color-mix(in srgb, var(--bomaos-color-primary) 70%, transparent);
+}
+
+.spread-action--ghost {
+  border: 1px solid var(--bomaos-color-primary-border);
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-color-primary);
+}
+
+.spread-notice-card {
+  padding: 13px 15px;
+  border: var(--bomaos-border-color);
+  border-radius: 16px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.spread-notice-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--bomaos-text-color);
+  font-size: 13px;
+  font-weight: 600;
+
+  svg {
+    color: var(--bomaos-color-primary);
+  }
+}
+
+.spread-notice-card__body {
+  color: var(--bomaos-text-color-2);
+  font-size: 12px;
+  line-height: 1.7;
+
+  :deep(.markdown-body) {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  :deep(.markdown-body > :first-child) {
+    margin-top: 0;
+  }
+
+  :deep(.markdown-body > :last-child) {
+    margin-bottom: 0;
+  }
+}
+
+.spread-records-card {
+  overflow: hidden;
+  border: var(--bomaos-border-color);
+  border-radius: 16px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.spread-tabs {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 14px 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bomaos-gray-2);
+}
+
+.spread-tabs__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--bomaos-color-primary);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--bomaos-color-primary) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.spread-tabs.is-jelly-ready .spread-tabs__indicator {
+  opacity: 1;
+}
+
+.spread-tab-btn {
+  position: relative;
+  z-index: 1;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bomaos-text-color-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+
+  &.active {
+    background: var(--bomaos-color-primary);
+    color: #fff;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--bomaos-color-primary) 30%, transparent);
+  }
+}
+
+.spread-tabs.is-jelly-ready .spread-tab-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.spread-records-card__body {
+  padding: 12px 14px 16px;
+}
+
+@media (max-width: 1100px) {
+  .spread-overview-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

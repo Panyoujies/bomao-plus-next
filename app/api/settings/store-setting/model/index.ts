@@ -20,6 +20,9 @@ export interface StoreSetting {
   // 网站描述
   description?: string;
 
+  // 首页浏览器标题后缀
+  homeTitle?: string;
+
   // 网站图标
   websiteIcon?: string;
 
@@ -52,6 +55,9 @@ export interface StoreSetting {
 
   // 前台商品列表样式：0列表，1宫格
   productListStyle?: number;
+
+  // PC端前台容器宽度（px）
+  pcContainerWidth?: number;
 
   // 是否开启商品评价
   enableProductReview?: number;
@@ -145,6 +151,12 @@ export interface StoreSetting {
 
   // 卡密商店
   cardStoreUrl?: string;
+
+  // 下载页文件地址
+  downloadFileUrl?: string;
+
+  // 下载页购买授权码链接
+  downloadPurchaseUrl?: string;
 
   // 返利公告
   rebateAnnouncement?: string;

@@ -81,6 +81,21 @@ const activeCategoryId = computed<number | 'all'>(
   () => queryClassifyId.value ?? 'all'
 );
 
+// 分类选中的滑动指示条
+const {
+  listRef: categoryListRef,
+  indicatorStyle,
+  updateIndicator
+} = useSlidingNavIndicator();
+
+watch(
+  [activeCategoryId, categories],
+  () => {
+    updateIndicator().catch(() => {});
+  },
+  { flush: 'post' }
+);
+
 /* 搜索输入防抖后写入地址栏，由分页 key 触发请求 */
 const keywordInput = ref(queryKeyword.value);
 
@@ -259,6 +274,8 @@ const productLink = (product: ProductDto) =>
         </div>
         <div v-else-if="categories.length >= 1">
           <n-scrollbar style="max-height: calc(100vh - 270px);">
+            <div ref="categoryListRef" class="home-category-list">
+            <span class="nav-active-indicator" :style="indicatorStyle" aria-hidden="true"></span>
             <div
                 class="nav-item"
                 :class="{active: activeCategoryId === 'all'}"
@@ -336,6 +353,7 @@ const productLink = (product: ProductDto) =>
                   </n-tag>
                 </div>
               </div>
+            </div>
             </div>
           </n-scrollbar>
         </div>
@@ -481,6 +499,29 @@ const productLink = (product: ProductDto) =>
   min-width: 0;
 }
 
+.home-category-list {
+  position: relative;
+}
+
+.nav-active-indicator {
+  position: absolute;
+  left: 11px;
+  width: 0;
+  height: 12px;
+  border-inline-start: 3px solid var(--bomaos-color-primary);
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition:
+      top 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+      height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.2s ease;
+}
+
+html.van-theme-dark .nav-active-indicator {
+  border-inline-start-color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
+}
+
 .nav-item {
   position: relative;
   display: flex;
@@ -506,19 +547,6 @@ const productLink = (product: ProductDto) =>
   &.active {
     background-color: #f5f5f561;
     color: var(--bomaos-color-primary);
-    /* 激活项的样式 */
-
-    &:before {
-      transition: top 0.3s ease-in-out;
-      position: absolute;
-      left: 11px;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      height: 30%;
-      border-inline-start: 3px solid var(--bomaos-color-primary);
-      border-radius: 999px;
-      content: " ";
-    }
   }
 
   .cover {
@@ -923,10 +951,6 @@ const productLink = (product: ProductDto) =>
 :global(html.van-theme-dark .product-sidebar .nav-item.active) {
   background: color-mix(in srgb, var(--bomaos-background) 18%, transparent);
   color: color-mix(in srgb, var(--bomaos-background) 60%, #ffffff);
-}
-
-:global(html.van-theme-dark .product-sidebar .nav-item.active::before) {
-  border-inline-start-color: color-mix(in srgb, var(--bomaos-background) 60%, #ffffff);
 }
 
 :global(html.van-theme-dark .cover-icon) {

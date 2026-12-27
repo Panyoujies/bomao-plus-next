@@ -83,6 +83,7 @@ onUnmounted(() => {
 
 <template>
   <van-popup
+      teleport="body"
       :show="visible"
       position="bottom"
       closeable

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TransitionProps } from 'vue';
 import antZhCN from 'ant-design-vue/es/locale/zh_CN';
 import { theme as antdTheme } from 'ant-design-vue';
 import { NConfigProvider, lightTheme, darkTheme, zhCN, dateZhCN } from 'naive-ui';
@@ -6,11 +7,10 @@ import {useSettingStore} from "~/store/useSettingStore";
 import type {StoreSetting} from "~/api/settings/store-setting/model";
 import {Crisp} from "crisp-sdk-web";
 import {useCrispStore} from "~/store/useCrispStore";
-import {useResellerSiteStore} from "~/store/useResellerSiteStore";
+import {mixHexColor} from "~/utils/theme-color";
 const crispStore = useCrispStore();
-const resellerSiteStore = useResellerSiteStore();
 const { isDark, toggleTheme } = useThemeToggle();
-const primaryColor = computed(() => resellerSiteStore.themeColor || '#409EFF');
+const primaryColor = usePrimaryColor();
 const naiveTheme = computed(() => (isDark.value ? darkTheme : lightTheme));
 
 const themeConfig = computed(() => ({
@@ -36,6 +36,21 @@ const themeConfig = computed(() => ({
 
 const setting = useSettingStore().setting as StoreSetting;
 const route = useRoute();
+// 桌面端个人中心使用布局级父组件，子路由切换时侧边栏保持不动
+const isUserCenterRoute = computed(
+  () => route.path === '/user' || route.path.startsWith('/user/')
+);
+// 布局外壳跟随“当前正在显示的页面”，而不是立即跟随新路由。
+// 全局页面转场是 out-in，旧页面退场期间保持原来的侧边栏/栅格，
+// 等新页面进场时再切换，避免个人中心页面退场瞬间被拉成整屏宽度。
+const userCenterShellActive = ref(isUserCenterRoute.value);
+const pageTransition: TransitionProps = {
+  name: 'fade-slide-y',
+  mode: 'out-in',
+  onBeforeEnter() {
+    userCenterShellActive.value = isUserCenterRoute.value;
+  }
+};
 
 /**
  * js 文件下使用这个做类型提示
@@ -48,9 +63,9 @@ const themeOverrides = computed(() => {
     return {
       common: {
         primaryColor: primary,
-        primaryColorHover: '#66B1FF',
-        primaryColorPressed: '#3A8EE6',
-        primaryColorSuppl: '#66B1FF',
+        primaryColorHover: mixHexColor(primary, '#ffffff', 0.2),
+        primaryColorPressed: mixHexColor(primary, '#000000', 0.12),
+        primaryColorSuppl: mixHexColor(primary, '#ffffff', 0.2),
         bodyColor: '#1e1f22',
         cardColor: '#2b2b2b',
         modalColor: '#3c3f41',
@@ -86,7 +101,8 @@ const themeOverrides = computed(() => {
   return {
     common: {
       primaryColor: primary,
-      primaryColorHover: primary,
+      primaryColorHover: mixHexColor(primary, '#ffffff', 0.12),
+      primaryColorPressed: mixHexColor(primary, '#000000', 0.1),
       borderRadius: '5px'
     },
     Button: {
@@ -162,7 +178,9 @@ onBeforeUnmount(() => {
               <desktop-common-header />
             </div>
             <main>
-              <nuxt-page />
+              <desktop-user :active="userCenterShellActive">
+                <nuxt-page :transition="pageTransition" />
+              </desktop-user>
             </main>
             <footer>
               <desktop-common-footer />

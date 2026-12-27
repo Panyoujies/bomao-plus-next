@@ -3,7 +3,7 @@ const { $isMobile, $isDesktop, $isTablet } = useNuxtApp();
 </script>
 
 <template>
-  <div>
+  <div class="mobile-page-body">
     <desktop-blog v-if="$isDesktop() || $isTablet()"/>
     <mobile-blog v-if="$isMobile()"/>
   </div>

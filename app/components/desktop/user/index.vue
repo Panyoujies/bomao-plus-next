@@ -1,16 +1,30 @@
 <script setup lang="ts">
-import {useMemberStore} from "~/store/useMemberStore";
-import {useDialog} from 'naive-ui'
-import {useFeatureSettings} from "~/composables/useFeatureSettings";
-import {useMemberMessages} from "~/composables/useMemberMessages";
+import { useDialog } from 'naive-ui';
+
+withDefaults(defineProps<{
+  active?: boolean;
+}>(), {
+  active: true
+});
+import { useMemberStore } from '~/store/useMemberStore';
+import { useFeatureSettings } from '~/composables/useFeatureSettings';
+import { useMemberMessages } from '~/composables/useMemberMessages';
+import { formatAmount } from '~/utils/common-util';
 
 const memberStore = useMemberStore();
-memberStore.fetchMemberInfo();
+if (useCookie('token').value) {
+  memberStore.fetchMemberInfo();
+}
 const { features } = useFeatureSettings();
 
 const { info } = storeToRefs(useMemberStore());
 const dialog = useDialog();
 const { unreadCount, refreshUnreadCount } = useMemberMessages();
+
+const isAgent = computed(
+  () => features.value.member && Number(info.value?.isAgent) === 1
+);
+
 onMounted(() => {
   if (useCookie('token').value) {
     refreshUnreadCount();
@@ -26,436 +40,717 @@ const onLogout = () => {
     content: '您确定要退出登录吗？',
     positiveText: '确定',
     negativeText: '取消',
-    style: {width: '350px'},
+    style: { width: '350px' },
     blockScroll: false,
     transformOrigin: 'mouse',
     onPositiveClick: () => {
       logout(true);
     }
-  })
-}
+  });
+};
+
+const unreadText = computed(() => (unreadCount.value > 99 ? '99+' : String(unreadCount.value)));
 </script>
 
 <template>
-  <div class="container">
-    <div style="margin: 15px 0; min-height: calc(100vh - 432px)">
-      <n-row gutter="15" style="display: block;">
-        <n-col :span="7" class="sticky">
-          <n-card
-              :bordered="false"
-              :segmented="{
-                  content: true,
-                  footer: 'soft'
-                }"
-              :content-style="{padding: 0}"
-          >
-            <div class="user-profile">
-              <div class="btn-img">
-                <span v-if="features.member && info?.isAgent == 1" class="bomaos-vip-icon"></span>
-                <div class="van-circle"
-                     style="width: 64px; height: 64px; background-color: var(--bomaos-background-color); border-radius: 50%;">
-                  <svg viewBox="0 0 1020 1020">
-                    <defs>
-                      <linearGradient id="van-circle-1" x1="100%" y1="0%" x2="0%" y2="0%">
-                        <stop offset="0%" stop-color="#FF3356E0"></stop>
-                        <stop offset="100%" stop-color="#FF6780E0"></stop>
-                      </linearGradient>
-                    </defs>
-                    <path class="van-circle__layer" d="M 510 510 m 0, -500 a 500, 500 0 1, 1 0, 1000 a 500, 500 0 1, 1 0, -1000" style="fill: none; stroke-width: 20px;"></path>
-                    <path d="M 510 510 m 0, -500 a 500, 500 0 1, 1 0, 1000 a 500, 500 0 1, 1 0, -1000" class="van-circle__hover" stroke="url(#van-circle-1)" style="stroke: url(&quot;#van-circle-1&quot;); stroke-width: 21px; stroke-dasharray: 3140px, 3140px;"></path>
-                  </svg>
-                  <div class="btn-img-border">
-                    <n-avatar
-                        round
-                        :size="52"
-                        object-fit="cover"
-                        :src="info?.avatar ?? '/assets/images/avatar.svg'"
-                    />
+  <div :class="{ 'container': active }">
+    <div :class="{ 'user-center-wrap': active, 'user-center-layout': active }">
+          <aside v-if="active" key="user-sidebar" class="user-sidebar sticky">
+            <nuxt-link to="/user/profile" class="user-profile-card">
+              <svg class="user-profile-card__watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                <circle cx="88" cy="28" r="18" stroke="currentColor" stroke-width="9"/>
+                <circle cx="28" cy="64" r="18" stroke="currentColor" stroke-width="9"/>
+                <circle cx="88" cy="98" r="18" stroke="currentColor" stroke-width="9"/>
+                <path d="m43 55 27-20M43 73l27 20" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+              </svg>
+
+              <div class="user-profile-card__top">
+                <div class="user-avatar-wrap">
+                  <n-avatar
+                      round
+                      :size="58"
+                      object-fit="cover"
+                      :src="info?.avatar || '/assets/images/avatar.svg'"
+                      fallback-src="/assets/images/avatar.svg"
+                  />
+                </div>
+                <div class="user-profile-card__info">
+                  <div class="user-profile-card__name-row">
+                    <span class="user-profile-card__name">{{ info?.nickName || '未设置昵称' }}</span>
+                    <span
+                        v-if="features.member"
+                        class="user-profile-badge"
+                        :class="{ 'is-vip': isAgent }"
+                    >
+                      {{ isAgent ? (info?.packageName || 'VIP会员') : '基础会员' }}
+                    </span>
+                  </div>
+                  <div class="user-profile-card__email">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+                      <path d="m4 7 8 6 8-6"/>
+                    </svg>
+                    <span>{{ info?.email || '未绑定邮箱' }}</span>
+                  </div>
+                  <div v-if="isAgent" class="user-profile-card__meta">
+                    {{ info?.packageName || '尊贵会员' }}
                   </div>
                 </div>
+                <van-icon name="arrow" color="white" size="17" class="user-profile-card__arrow"/>
               </div>
-              <div class="user-profile-info">
-                <div class="user-profile-name">
-                  <span class="user-profile-name__text">{{ info?.nickName }}</span>
-                  <n-tag
-                      v-if="features.member"
-                      size="small"
-                      :type="info?.isAgent == 1 ? 'warning' : 'info'"
-                      :bordered="false"
-                  >
-                    {{ info?.isAgent == 1 ? 'VIP会员' : '基础会员' }}
-                  </n-tag>
+
+              <div class="user-profile-card__stats">
+                <div class="user-profile-stat">
+                  <strong>{{ formatAmount(info?.balance) }}</strong>
+                  <span>账户金额</span>
                 </div>
-                <p class="user-profile-email">{{ info?.email }}</p>
-              </div>
-            </div>
-            <n-divider style="margin: 0"/>
-            <nuxt-link class="nav-item" to="/user/orders" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="bcqdraft"><path id="fill1" d="M12 17C13.8638 17 15.4299 15.7252 15.874 14H22V21H2V14H8.12602C8.57006 15.7252 10.1362 17 12 17Z" fill="transparent" mask="url(#t-icon-draft-overlap-fill1)"/><path id="fill2" d="M12 17C13.8638 17 15.4299 15.7252 15.874 14L20 14V3H4V14L8.12602 14C8.57006 15.7252 10.1362 17 12 17Z" fill="transparent" mask="url(#t-icon-draft-overlap-fill2)"/><path id="stroke1" d="M4 14V3H20V14M15.874 14C15.4299 15.7252 13.8638 17 12 17C10.1362 17 8.57006 15.7252 8.12602 14H2V21H22V14H15.874Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M8 7H16M8 11H12" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    我的订单
-                  </n-ellipsis>
+                <div class="user-profile-stat">
+                  <strong>{{ info?.totalOrdersCount ?? 0 }}</strong>
+                  <span>订单数量</span>
                 </div>
-                <div>
-                  <van-icon name="arrow" />
+                <div v-if="features.inviteRebate" class="user-profile-stat">
+                  <strong>{{ formatAmount(info?.rebateAmount) }}</strong>
+                  <span>返利积分</span>
                 </div>
               </div>
             </nuxt-link>
-            <nuxt-link class="nav-item" to="/user/messages" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M6 9.5C6 6.46243 8.46243 4 11.5 4C14.5376 4 17 6.46243 17 9.5V13.2L19 16.5H4L6 13.2V9.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                  <path d="M10 19C10.5 20.1 11 20.5 12 20.5C13 20.5 13.5 20.1 14 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    我的消息
-                  </n-ellipsis>
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px">
-                  <n-badge
-                      v-if="unreadCount > 0"
-                      :value="unreadCount"
-                      :max="99"
-                      type="error"
-                  />
-                  <van-icon name="arrow" />
-                </div>
-              </div>
-            </nuxt-link>
-            <nuxt-link class="nav-item" to="/user/wallet" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="dkxwallet"><path id="fill1" d="M19 7H3V21H19C20.1045 21 21 20.1046 21 19V9C21 7.89543 20.1045 7 19 7Z" fill="transparent" mask="url(#t-icon-wallet-overlap-fill1)"/><path id="stroke1" d="M19 3H5.00002C3.89546 3 3.00003 3.89542 3.00002 4.99998C3.00001 6.10456 3.89544 7 5.00002 7H18M3 7V6M3 7H19C20.1045 7 21 7.89543 21 9V19C21 20.1046 20.1045 21 19 21H3V7ZM16 14H17" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    我的钱包
-                  </n-ellipsis>
-                </div>
-                <div>
-                  <van-icon name="arrow" />
-                </div>
-              </div>
-            </nuxt-link>
-            <nuxt-link v-if="features.member" class="nav-item" to="/user/join-agent" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="dipuser-vip"><path id="fill1" d="M16 7.5C16 9.98528 13.9853 12 11.5 12C9.01472 12 7 9.98528 7 7.5C7 5.01472 9.01472 3 11.5 3C13.9853 3 16 5.01472 16 7.5Z" fill="transparent" mask="url(#t-icon-user-vip-overlap-fill1)"/><path id="fill2" d="M21 14.5H15L13.5 17.5L18 22.5L22.5 17.5L21 14.5Z" fill="transparent" mask="url(#t-icon-user-vip-overlap-fill2)"/><path id="stroke1" d="M10 15H8C5.23858 15 3 17.2386 3 20V21H10.0508M16 7.5C16 9.98528 13.9853 12 11.5 12C9.01472 12 7 9.98528 7 7.5C7 5.01472 9.01472 3 11.5 3C13.9853 3 16 5.01472 16 7.5Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M21 14.5H15L13.5 17.5L18 22.5L22.5 17.5L21 14.5Z" stroke-width="2" stroke="currentColor"/></g></svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    我的会员
-                  </n-ellipsis>
-                </div>
-                <div>
-                  <van-icon name="arrow" />
-                </div>
-              </div>
-            </nuxt-link>
-            <nuxt-link v-if="features.reseller" class="nav-item" to="/user/reseller" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="dettree-square-dot"><g id="detfill1" mask="url(#t-icon-tree-square-dot-overlap-fill1)"><path d="M9.5 3H14.5V8H9.5V3ZM16 16H21V21H16V16ZM3 16H8V21H3V16Z" id="fill1" fill="transparent"/></g><path id="stroke1" d="M12 8V12.3333M12 12.3333H5.5V16M12 12.3333H18.5V16M9.5 3H14.5V8H9.5V3ZM16 16H21V21H16V16ZM3 16H8V21H3V16Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    分销中心
-                  </n-ellipsis>
-                </div>
-                <div>
-                  <n-tag type="success" size="small">
-                    开店
-                  </n-tag>
-                </div>
-              </div>
-            </nuxt-link>
-            <nuxt-link v-if="features.apiIntegration" class="nav-item" to="/user/api" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="adcapi" clip-path="url(#clip0_543_8057)"><path id="stroke1" d="M15 5L12 2L9 5M19 15L22 12L19 9M9 19L12 22L15 19M5 8.99999L2 12L5 15M11.998 11.998H12.002V12.002H11.998V11.998Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    API 对接
-                  </n-ellipsis>
-                </div>
-                <div>
-                  <n-tag type="info" size="small">
-                    开放
-                  </n-tag>
-                </div>
-              </div>
-            </nuxt-link>
-            <nuxt-link v-if="features.inviteRebate" class="nav-item" to="/user/spread" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="bpigift"><path id="fill1" d="M22 15L22 7L2 7L2 15L22 15Z" fill="transparent" mask="url(#t-icon-gift-overlap-fill1)"/><path id="fill2" d="M22 21L22 15L2 15L2 21L22 21Z" fill="transparent" mask="url(#t-icon-gift-overlap-fill2)"/><path id="stroke1" d="M22 21L2 21M22 21V7L2 7L2 21M22 21V15L2 15L2 21" stroke-linecap="square" stroke-width="2" stroke="currentColor" mask="url(#t-icon-gift-overlap-stroke1)"/><path id="stroke2" d="M12 4C12 5.65685 10.6569 7 9 7C7.34315 7 6 5.65685 6 4C6 2.34315 7.34315 1 9 1C10.6569 1 12 2.34315 12 4ZM12 4C12 5.65685 13.3431 7 15 7C16.6569 7 18 5.65685 18 4C18 2.34315 16.6569 1 15 1C13.3431 1 12 2.34315 12 4ZM8 11L12 7L16 11" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    邀请返利
-                  </n-ellipsis>
-                </div>
-                <div>
-                  <n-tag type="warning" size="small">
-                    赚钱
-                  </n-tag>
-                </div>
-              </div>
-            </nuxt-link>
-            <nuxt-link class="nav-item" to="/user/profile" active-class="active">
-              <div class="cover">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 12C14.4853 12 16.5 9.98528 16.5 7.5C16.5 5.01472 14.4853 3 12 3C9.51472 3 7.5 5.01472 7.5 7.5C7.5 9.98528 9.51472 12 12 12Z" stroke="currentColor" stroke-width="2"/>
-                  <path d="M4 21V19C4 16.2386 6.23858 14 9 14H15C17.7614 14 20 16.2386 20 19V21" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
-                </svg>
-              </div>
-              <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center'}">
-                  <n-ellipsis :line-clamp="1" :tooltip="false">
-                    个人资料
-                  </n-ellipsis>
-                </div>
-                <div>
-                  <van-icon name="arrow" />
-                </div>
-              </div>
-            </nuxt-link>
-            <template #action>
-              <div style="width: auto;">
-                <n-button strong secondary type="error" block size="large" @click="onLogout">
-                  退出登录
-                </n-button>
-              </div>
-            </template>
-          </n-card>
-        </n-col>
-        <n-col :span="17">
-          <NuxtPage />
-        </n-col>
-      </n-row>
+
+            <nav class="user-menu-card" aria-label="个人中心导航">
+              <nuxt-link class="user-menu-item" to="/user/orders" active-class="active">
+                <span class="user-menu-icon menu-icon--blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1Z"/>
+                    <path d="M9 8h6M9 12h4"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">我的订单</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+
+              <nuxt-link class="user-menu-item" to="/user/messages" active-class="active">
+                <span class="user-menu-icon menu-icon--amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/>
+                    <path d="M10 21h4"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">我的消息</span>
+                <span v-if="unreadCount > 0" class="user-menu-badge">{{ unreadText }}</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+
+              <nuxt-link class="user-menu-item" to="/user/wallet" active-class="active">
+                <span class="user-menu-icon menu-icon--teal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1H5a2 2 0 0 0-2 2"/>
+                    <rect x="3" y="7" width="18" height="12" rx="2.5"/>
+                    <path d="M16 13h2"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">我的钱包</span>
+                <span class="user-menu-value">{{ formatAmount(info?.balance) }} 金额</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+
+              <nuxt-link class="user-menu-item" to="/user/coupons" active-class="active">
+                <span class="user-menu-icon menu-icon--red">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5V10a2 2 0 0 0 0 4v1.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5V14a2 2 0 0 0 0-4V8.5Z"/>
+                    <path d="M13 7.5 10.5 16.5" stroke-dasharray="2.2 2.4"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">我的优惠券</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+            </nav>
+
+            <nav class="user-menu-card" aria-label="更多功能">
+              <nuxt-link v-if="features.member" class="user-menu-item" to="/user/join-agent" active-class="active">
+                <span class="user-menu-icon menu-icon--violet">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m3 7 4.5 4L12 5l4.5 6L21 7l-2 11H5L3 7Z"/>
+                    <path d="M5 18h14"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">我的会员</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+
+              <nuxt-link v-if="features.inviteRebate" class="user-menu-item" to="/user/spread" active-class="active">
+                <span class="user-menu-icon menu-icon--green">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="2.5"/>
+                    <circle cx="6" cy="12" r="2.5"/>
+                    <circle cx="18" cy="19" r="2.5"/>
+                    <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">邀请返利</span>
+                <span class="user-menu-tag is-warning">赚钱</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+
+              <nuxt-link v-if="features.reseller" class="user-menu-item" to="/user/reseller" active-class="active">
+                <span class="user-menu-icon menu-icon--cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 8v4.3M12 12.3H5.5V16M12 12.3h6.5V16"/>
+                    <path d="M9.5 3h5v5h-5zM16 16h5v5h-5zM3 16h5v5H3z"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">分销中心</span>
+                <span class="user-menu-tag is-success">开店</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+
+              <nuxt-link v-if="features.apiIntegration" class="user-menu-item" to="/user/api" active-class="active">
+                <span class="user-menu-icon menu-icon--indigo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 5 12 2 9 5M19 15l3-3-3-3M9 19l3 3 3-3M5 9l-3 3 3 3"/>
+                    <path d="M12 12h.01"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">API对接</span>
+                <span class="user-menu-tag">开放</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+
+              <nuxt-link class="user-menu-item" to="/user/profile" active-class="active">
+                <span class="user-menu-icon menu-icon--slate">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 21a8 8 0 0 1 16 0"/>
+                  </svg>
+                </span>
+                <span class="user-menu-label">个人资料</span>
+                <van-icon name="arrow" class="user-menu-arrow"/>
+              </nuxt-link>
+            </nav>
+
+            <button type="button" class="user-logout-btn" @click="onLogout">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/>
+                <path d="M15 8l4 4-4 4M19 12H9"/>
+              </svg>
+              <span>退出登录</span>
+            </button>
+      </aside>
+      <div key="user-content" :class="{ 'user-content-col': active }">
+        <slot />
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped lang="less">
-/* 快捷导航 */
-.nav-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  padding: 15px 20px;
-  color: var(--bomaos-color-dark);
-  border-bottom: var(--bomaos-border-color);
-
-  &:nth-last-child(1) {
-    border-bottom: 0px solid transparent;
-  }
-
-  &:hover {
-    background-color: #f5f5f561;
-  }
-
-  &.active {
-    background-color: #f5f5f561;
-    color: var(--bomaos-color-primary); /* 激活项的样式 */
-
-    &:before {
-      transition: top 0.3s ease-in-out;
-      position: absolute;
-      left: 11px;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      height: 30%;
-      border-inline-start: 3px solid var(--bomaos-color-primary);
-      border-radius: 999px;
-      content: " ";
-    }
-  }
-
-  &.disabled {
-    pointer-events: none; /* 禁止点击 */
-  }
-
-  .cover {
-    width: 25px;
-    display: flex;
-    align-items: center;
-  }
-
-  .nav-cell__title {
-    margin-left: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-  }
+.user-center-wrap {
+  margin: 15px 0;
+  min-height: calc(100vh - 432px);
 }
 
-/*
- * 深色主题下选中项：原来半透明白底 + 浅色文字在深色下会变成
- * 灰底浅色文字，对比度很差；改为品牌色薄底 + 提亮后的品牌色文字。
- */
-html.van-theme-dark .nav-item {
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.06);
-  }
-
-  &.active {
-    background-color: rgba(64, 158, 255, 0.18);
-    background-color: color-mix(in srgb, var(--bomaos-color-primary) 18%, transparent);
-    color: #f7b1b1;
-    color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
-  }
+.user-center-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 17fr);
+  gap: 15px;
+  align-items: start;
 }
 
-.user-profile {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 22px 20px 18px;
-}
-
-.user-profile-info {
+.user-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   min-width: 0;
 }
 
-.user-profile-name {
+.user-content-col {
+  min-width: 0;
+}
+
+/* 个人信息渐变卡片 */
+.user-profile-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 16px 16px 13px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--bg-gradient-from) 75%, transparent);
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  &::before {
+    top: -64px;
+    right: -44px;
+    width: 158px;
+    height: 158px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &::after {
+    right: 56px;
+    bottom: -66px;
+    width: 114px;
+    height: 114px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  &:hover {
+    box-shadow: 0 16px 34px -16px color-mix(in srgb, var(--bg-gradient-from) 82%, transparent);
+    transform: translateY(-1px);
+  }
+}
+
+.user-profile-card__watermark {
+  position: absolute;
+  right: -10px;
+  bottom: -22px;
+  width: 118px;
+  height: 118px;
+  color: #fff;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.user-profile-card__top {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 600;
+  gap: 12px;
+}
 
-  &__text {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+.user-avatar-wrap {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+
+  :deep(.n-avatar) {
+    display: block;
+    background-color: rgba(255, 255, 255, 0.92);
   }
 
-  .n-tag {
+  :deep(.n-avatar img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.user-profile-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-profile-card__name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.user-profile-card__name {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-profile-badge {
+  flex: none;
+  max-width: 88px;
+  padding: 2px 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.is-vip {
+    border-color: rgba(255, 224, 150, 0.75);
+    background: linear-gradient(135deg, #ffd666, #ffb020);
+    color: #5b3a00;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+}
+
+.user-profile-card__email {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 12px;
+
+  svg {
     flex: none;
   }
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
-.user-profile-email {
-  margin: 0;
-  overflow: hidden;
-  color: var(--bomaos-text-color);
-  font-size: 13px;
-  line-height: 1.5;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.user-profile-card__meta {
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
-.btn-img {
+.user-profile-card__arrow {
+  flex: none;
+  opacity: 0.78;
+}
+
+.user-profile-card__stats {
   position: relative;
+  z-index: 1;
   display: flex;
+  align-items: stretch;
+  margin-top: 14px;
+  padding: 10px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.user-profile-stat {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0 5px;
+  text-align: center;
+
+  & + &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 1px;
+    height: 22px;
+    background: rgba(255, 255, 255, 0.22);
+    transform: translateY(-50%);
+  }
+
+  strong {
+    display: block;
+    overflow: hidden;
+    color: #fff;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    display: block;
+    margin-top: 4px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 10px;
+    line-height: 1.3;
+  }
+}
+
+/* 菜单卡片 */
+.user-menu-card {
+  box-sizing: border-box;
+  padding: 7px;
+  border: var(--bomaos-border-color);
+  border-radius: 16px;
+  background: var(--bomaos-background-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  color: var(--bomaos-text-color);
+  text-decoration: none;
+  transition: background-color 0.18s ease, color 0.18s ease;
+
+  & + & {
+    margin-top: 2px;
+  }
+
+  &:hover {
+    background: var(--bomaos-hover-color);
+  }
+
+  &.active {
+    background: var(--bomaos-color-2);
+    color: var(--bomaos-color-primary);
+
+    .user-menu-label {
+      font-weight: 600;
+    }
+  }
+}
+
+.user-menu-icon {
+  display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
 
-  .bomaos-vip-icon {
-    width: 32px;
-    height: 32px;
-    right: -6px;
-    top: -8px;
-    position: absolute;
-    background: url(/assets/images/vip.svg) no-repeat;
-    background-size: contain;
-    z-index: 0;
-    transform: rotate(45deg);
+  svg {
+    width: 17px;
+    height: 17px;
   }
 }
 
-.btn-img-border {
+.menu-icon--blue {
+  color: #4f9dff;
+  background-color: rgba(79, 157, 255, 0.14);
+}
+
+.menu-icon--red {
+  color: #ff5a5f;
+  background-color: rgba(255, 90, 95, 0.14);
+}
+
+.menu-icon--amber {
+  color: #f5b942;
+  background-color: rgba(245, 185, 66, 0.16);
+}
+
+.menu-icon--teal {
+  color: #2dd4bf;
+  background-color: rgba(45, 212, 191, 0.14);
+}
+
+.menu-icon--violet {
+  color: #a78bfa;
+  background-color: rgba(167, 139, 250, 0.16);
+}
+
+.menu-icon--green {
+  color: #4ade80;
+  background-color: rgba(74, 222, 128, 0.14);
+}
+
+.menu-icon--cyan {
+  color: #22b8cf;
+  background-color: rgba(34, 184, 207, 0.14);
+}
+
+.menu-icon--indigo {
+  color: #5c7cfa;
+  background-color: rgba(92, 124, 250, 0.14);
+}
+
+.menu-icon--slate {
+  color: #94a3b8;
+  background-color: rgba(148, 163, 184, 0.16);
+}
+
+.user-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu-value {
+  flex: none;
+  color: var(--bomaos-text-color-3);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-menu-arrow {
+  flex: none;
+  color: var(--bomaos-gray-6);
+  font-size: 13px;
+}
+
+.user-menu-item.active .user-menu-arrow {
+  color: var(--bomaos-color-primary);
+}
+
+.user-menu-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bomaos-color-primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.user-menu-tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(79, 157, 255, 0.12);
+  color: #3b82f6;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+
+  &.is-success {
+    background: rgba(34, 197, 94, 0.12);
+    color: #16a34a;
+  }
+
+  &.is-warning {
+    background: rgba(245, 158, 11, 0.14);
+    color: #d97706;
+  }
+}
+
+.user-logout-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
-  background-size: cover;
-
-  .user-img {
-    width: 116px;
-    height: 116px;
-  }
-
-  .user-img {
-    border-radius: 50%;
-  }
-}
-
-svg:not(:root) {
-  overflow: hidden;
-}
-
-.btn-img-border :deep(.n-upload .n-upload-trigger > .anticon svg) {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: var(--bomaos-white);
-  height: 30px;
-  width: 30px;
-  display: none;
-  z-index: 2;
-}
-
-.btn-img-border :deep(.n-upload .n-upload-trigger:hover > .anticon svg) {
-  display: block;
-}
-
-.btn-img-border :deep(.n-upload .n-upload-trigger:hover:after) {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
+  gap: 6px;
   width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.3);
-  border-radius: 50%;
-}
+  height: 42px;
+  border: var(--bomaos-border-color);
+  border-radius: 14px;
+  background: var(--bomaos-background-color);
+  color: var(--bomaos-text-color-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
 
-.van-circle {
-  display: inline-block;
-  height: 64px;
-  position: relative;
-  text-align: center;
-  width: 64px;
-  svg {
-    height: 100%;
-    left: 0;
-    position: absolute;
-    top: 0;
-    width: 100%;
+  &:hover {
+    border-color: rgba(208, 48, 80, 0.3);
+    background: rgba(208, 48, 80, 0.06);
+    color: #d03050;
   }
 }
 
-.van-circle__layer {
-  stroke: #fff;
-}
+/* 右侧子页面卡片统一为移动端风格的圆角与柔和阴影 */
+.user-content-col {
+  :deep(.n-card) {
+    border: var(--bomaos-border-color) !important;
+    border-radius: 16px;
+    background-color: var(--bomaos-background-color);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  }
 
-.van-circle__hover {
-  fill: none;
-  stroke: #1989fa;
-  stroke-linecap: round;
-}
+  :deep(.n-card > .n-card__action),
+  :deep(.n-card > .n-card__footer) {
+    border-top: var(--bomaos-border-color);
+  }
 
-:deep(.n-tabs .n-tabs-bar) {
-  height: 4px;
-  bottom: 8px!important;
-  border-radius: 4px!important;
+  /* 列表表格统一为柔和圆角与轻量分隔线 */
+  :deep(.ant-table-wrapper) {
+    overflow: hidden;
+    border-radius: 12px;
+  }
+
+  :deep(.ant-table) {
+    background: transparent;
+    color: var(--bomaos-text-color);
+  }
+
+  :deep(.ant-table-container) {
+    overflow: hidden;
+    border: var(--bomaos-border-color);
+    border-radius: 12px;
+  }
+
+  :deep(.ant-table-thead > tr > th) {
+    padding: 10px 12px !important;
+    border-color: color-mix(in srgb, var(--bomaos-text-color) 8%, transparent) !important;
+    background: var(--bomaos-gray-1) !important;
+    color: var(--bomaos-text-color);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  :deep(.ant-table-tbody > tr:not(.ant-table-measure-row) > td) {
+    padding: 10px 12px !important;
+    border-color: color-mix(in srgb, var(--bomaos-text-color) 8%, transparent) !important;
+    background: transparent;
+    color: var(--bomaos-text-color);
+    font-size: 13px;
+  }
+
+  :deep(.ant-table-tbody > tr:not(.ant-table-measure-row):hover > td) {
+    background: var(--bomaos-hover-color) !important;
+  }
+
+  /* Ant Design 用于测量列宽的隐藏行，不能被上方单元格的 !important 内边距撑开 */
+  :deep(.ant-table-tbody > tr.ant-table-measure-row > td) {
+    height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+  }
+
+  :deep(.ant-table-placeholder > td) {
+    border-bottom: 0 !important;
+  }
+
+  :deep(.ant-pagination) {
+    margin: 12px 0 0;
+  }
 }
 </style>

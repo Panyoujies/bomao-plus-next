@@ -190,6 +190,7 @@ useHead({
           </nuxt-link>
         </div>
       </n-form>
+      <telegram-login />
     </div>
   </div>
 </template>

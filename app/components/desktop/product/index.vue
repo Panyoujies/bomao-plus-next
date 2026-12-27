@@ -25,6 +25,8 @@ import {formatAmount, getShippingTypeName, getShippingTypeTagType, parseIdList} 
 import {useSettingStore} from "~/store/useSettingStore";
 import type {StoreSetting} from "~/api/settings/store-setting/model";
 import {useFeatureSettings} from "~/composables/useFeatureSettings";
+import { getUsableCoupons, redeemCoupon, type MemberCouponItem } from '~/api/coupon';
+import { formatCouponNumber } from '~/utils/coupon';
 
 const requestURL = useRequestURL();
 const route = useRoute();
@@ -146,7 +148,6 @@ const { form } = useFormData<CreateOrdersParam>({
   productId: undefined,
   skuId: undefined,
   categoryId: undefined,
-  couponCode: '',
   number: undefined,
   paymentType: '',
   payConfigId: undefined,
@@ -260,13 +261,23 @@ onBeforeUnmount(() => {
 });
 
 /**
+ * 支付渠道与商品详情互不依赖，先发起请求，
+ * 和商品、评论的 SSR 请求并行，减少首屏等待。
+ */
+const payConfigAsync = useAsyncData(
+    "read_pay_config",
+    () => listPayConfigs(),
+    {server: true, lazy: false, default: () => [] as PayConfig[]}
+);
+
+/**
  * 查询商品
  * useAsyncData 会把请求异常放到 error 中，不会 reject，必须显式读取
  */
 const {data: productData, error: productError} = await useAsyncData(
     `read_product_${props.uniqueLink}`,
     () => getProduct(props.uniqueLink),
-    {default: () => null}
+    {server: true, lazy: false, default: () => null}
 )
 
 product.value = (productData.value ?? {}) as Product;
@@ -310,35 +321,34 @@ const {data: reviewTabSummary} = await useAsyncData(
         limit: 5
       });
     },
-    {default: () => null}
+    {server: true, lazy: false, default: () => null}
 );
 const reviewTabLabel = computed(
     () => `用户评论 (${Number(reviewTabSummary.value?.count ?? 0)})`
 );
 
 /**
- * 获取支付渠道列表
+ * 获取支付渠道列表（请求已在上方提前发起）
  */
 const productPayConfigIds = parseIdList(product.value.payConfigIds);
-await useAsyncData("read_pay_config", async () => listPayConfigs()).then((d) => {
-  paymentList.value = (d.data.value ?? []).filter((config) => {
-    // 商品指定了支付方式时，只保留选中的配置
-    if (productPayConfigIds.length > 0 &&
-        !productPayConfigIds.includes(Number(config.id))) {
-      return false;
+const payConfigResult = await payConfigAsync;
+paymentList.value = (payConfigResult.data.value ?? []).filter((config) => {
+  // 商品指定了支付方式时，只保留选中的配置
+  if (productPayConfigIds.length > 0 &&
+      !productPayConfigIds.includes(Number(config.id))) {
+    return false;
+  }
+  // 判断是否开启商品
+  if (config.isProduct === 1) {
+    // 如果开启商品，根据设备类型进一步过滤
+    if ($isMobile() || $isTablet()) {
+      return config.isMobile === 1; // 过滤支持移动端的配置
+    } else if ($isDesktop()) {
+      return config.isDesktop === 1; // 过滤支持电脑端的配置
     }
-    // 判断是否开启商品
-    if (config.isProduct === 1) {
-      // 如果开启商品，根据设备类型进一步过滤
-      if ($isMobile() || $isTablet()) {
-        return config.isMobile === 1; // 过滤支持移动端的配置
-      } else if ($isDesktop()) {
-        return config.isDesktop === 1; // 过滤支持电脑端的配置
-      }
-    }
-    return false; // 如果设备类型不明确，不显示任何配置
-  });
-})
+  }
+  return false; // 如果设备类型不明确，不显示任何配置
+});
 
 /**
  * 把当前规格同步到地址栏，刷新/分享链接后 SSR 能直接选中对应规格
@@ -528,6 +538,145 @@ watch(activeSku, (sku) => {
   onChangeNumber(form.number);
 });
 
+/* 优惠券选择 */
+const couponTouched = ref(false);
+const showCouponModal = ref(false);
+const couponExchangeCode = ref('');
+const couponExchanging = ref(false);
+const selectedMemberCouponId = ref(0);
+
+const { data: usableCouponData, refresh: refreshUsableCoupons } = await useAsyncData(
+  `desktop_product_usable_coupons_${props.uniqueLink}`,
+  async () => {
+    const productId = Number(product.value.productId || 0);
+    if (!token.value || !productId || Number(product.value.resellerSite) === 1) {
+      return { basePrice: 0, coupons: [] as MemberCouponItem[] };
+    }
+    return await getUsableCoupons(
+      productId,
+      activeSku.value?.skuId,
+      Number(form.number) || 1
+    ).catch(() => ({ basePrice: 0, coupons: [] as MemberCouponItem[] }));
+  },
+  { default: () => ({ basePrice: 0, coupons: [] as MemberCouponItem[] }) }
+);
+const usableCoupons = computed<MemberCouponItem[]>(
+  () => usableCouponData.value?.coupons ?? []
+);
+const availableCoupons = computed(() =>
+  usableCoupons.value.filter((item) => item.usable !== false)
+);
+const usableCouponCount = computed(() => availableCoupons.value.length);
+const selectedCoupon = computed<MemberCouponItem | null>(() => {
+  if (!selectedMemberCouponId.value) {
+    return null;
+  }
+  return (
+    usableCoupons.value.find(
+      (item) =>
+        Number(item.memberCouponId) === selectedMemberCouponId.value &&
+        item.usable !== false
+    ) ?? null
+  );
+});
+const couponDiscountAmount = computed(() =>
+  selectedCoupon.value
+    ? Math.min(
+        money.value,
+        Math.max(0, Number(selectedCoupon.value.discountAmount ?? 0))
+      )
+    : 0
+);
+const finalPrice = computed(() =>
+  Math.max(
+    0,
+    Math.round((money.value - couponDiscountAmount.value) * 100) / 100
+  )
+);
+
+watch(
+  usableCoupons,
+  (list) => {
+    const usable = (list || []).filter((item) => item.usable !== false);
+    const stillValid = usable.some(
+      (item) => Number(item.memberCouponId) === selectedMemberCouponId.value
+    );
+    if (stillValid) {
+      return;
+    }
+    if (!couponTouched.value && usable.length) {
+      selectedMemberCouponId.value = Number(usable[0].memberCouponId);
+    } else {
+      selectedMemberCouponId.value = 0;
+    }
+  },
+  { immediate: true }
+);
+
+let couponRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+watch(
+  [() => activeSku.value?.skuId, () => form.number],
+  () => {
+    if (!token.value || Number(product.value.resellerSite) === 1) {
+      return;
+    }
+    if (couponRefreshTimer) {
+      clearTimeout(couponRefreshTimer);
+    }
+    couponRefreshTimer = setTimeout(() => {
+      couponRefreshTimer = null;
+      refreshUsableCoupons().catch(() => undefined);
+    }, 150);
+  }
+);
+
+const openCouponModal = () => {
+  if (Number(product.value.resellerSite) === 1) {
+    return;
+  }
+  if (!token.value) {
+    message.warning('请先登录后再使用优惠券');
+    navigateTo({ path: '/login', query: { from: route.fullPath } });
+    return;
+  }
+  showCouponModal.value = true;
+};
+
+const onSelectCoupon = (value: number) => {
+  selectedMemberCouponId.value = Number(value) || 0;
+  couponTouched.value = true;
+};
+
+const onExchangeCoupon = async () => {
+  const text = String(couponExchangeCode.value ?? '').trim();
+  if (!text || couponExchanging.value) {
+    return;
+  }
+  if (!token.value) {
+    message.warning('请先登录后再兑换优惠券');
+    navigateTo({ path: '/login', query: { from: route.fullPath } });
+    return;
+  }
+  couponExchanging.value = true;
+  try {
+    await redeemCoupon(text);
+    couponExchangeCode.value = '';
+    couponTouched.value = false;
+    message.success('兑换成功，优惠券已加入列表');
+    await refreshUsableCoupons();
+  } catch (error: any) {
+    message.warning(error?.message || '兑换失败');
+  } finally {
+    couponExchanging.value = false;
+  }
+};
+
+const resetCouponSelection = () => {
+  couponTouched.value = false;
+  selectedMemberCouponId.value = 0;
+  refreshUsableCoupons().catch(() => undefined);
+};
+
 const minValue = computed(() => {
   if (!hasSpecs.value) {
     if (product.value.unusedCount === 0) return 0;
@@ -625,7 +774,10 @@ const onSubmit = () => {
   formRef.value.validate((errors) => {
     if (!errors) {
       const hide = messageLoading('正在创建订单...', 0);
-      createOrder(form).then((d) => {
+      createOrder({
+        ...form,
+        memberCouponId: selectedMemberCouponId.value || undefined
+      }).then((d) => {
         hide();
         submitLoading.value = false;
         switch (d.paymentType) {
@@ -646,6 +798,12 @@ const onSubmit = () => {
       }).catch((error) => {
         hide();
         submitLoading.value = false;
+        if (
+          selectedMemberCouponId.value &&
+          /优惠券|门槛|不适用|已使用|已过期|锁定/.test(error?.message || '')
+        ) {
+          resetCouponSelection();
+        }
         message.error(error.message);
       })
     } else {
@@ -1021,12 +1179,74 @@ useProductSeo({product, sku: category, httpStatus});
                   </template>
                   <n-form-item
                       v-if="!product.resellerSite"
-                      label="折扣代码"
-                      path="couponCode"
+                      label="优惠券"
                       :show-feedback="false"
                       style="margin-bottom: 15px"
                   >
-                    <n-input v-model:value="form.couponCode" placeholder="请输入折扣代码" />
+                    <button
+                        type="button"
+                        class="buy-coupon-trigger"
+                        :class="{ 'is-chosen': !!selectedCoupon }"
+                        @click="openCouponModal"
+                    >
+                      <span class="buy-coupon-trigger__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+                          <path
+                              d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5V10a2 2 0 0 0 0 4v1.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5V14a2 2 0 0 0 0-4V8.5Z"
+                              stroke="currentColor"
+                              stroke-width="1.7"
+                              stroke-linejoin="round"
+                          />
+                          <path
+                              d="M13 7.5 10.5 16.5"
+                              stroke="currentColor"
+                              stroke-width="1.7"
+                              stroke-linecap="round"
+                              stroke-dasharray="2.2 2.4"
+                          />
+                        </svg>
+                      </span>
+                      <span class="buy-coupon-trigger__main">
+                        <template v-if="!token">
+                          <span class="buy-coupon-trigger__title">登录后选择优惠券</span>
+                        </template>
+                        <template v-else-if="selectedCoupon">
+                          <span class="buy-coupon-trigger__title">
+                            {{ selectedCoupon.title || '优惠券' }}
+                          </span>
+                          <span class="buy-coupon-trigger__sub">
+                            本单已减 {{ formatCouponNumber(couponDiscountAmount) }} 元
+                          </span>
+                        </template>
+                        <template v-else>
+                          <span class="buy-coupon-trigger__title">
+                            {{
+                              usableCouponCount > 0
+                                ? `选择优惠券（${usableCouponCount} 张可用）`
+                                : '暂无可用优惠券'
+                            }}
+                          </span>
+                          <span
+                              v-if="usableCouponCount === 0 && usableCoupons.length > 0"
+                              class="buy-coupon-trigger__sub"
+                          >
+                            查看其他不可用优惠券
+                          </span>
+                        </template>
+                      </span>
+                      <span class="buy-coupon-trigger__action">
+                        {{
+                          !token
+                            ? '去登录'
+                            : selectedCoupon
+                              ? '更换'
+                              : usableCouponCount > 0
+                                ? '选择'
+                                : '查看'
+                        }}
+                        <van-icon name="arrow" />
+                      </span>
+                    </button>
                   </n-form-item>
                   <n-form-item
                       label="商品数量"
@@ -1143,8 +1363,11 @@ useProductSeo({product, sku: category, httpStatus});
                 <template #action>
                   <div class="footer-bar">
                     <div class="money">
+                      <span v-if="couponDiscountAmount > 0" class="coupon-saved">
+                        优惠券 -¥{{ couponDiscountAmount.toFixed(2) }}
+                      </span>
                       <span class="small">¥</span>
-                      <span style="font-size: 25px; font-weight: bold;">{{ money.toFixed(2) }}</span>
+                      <span style="font-size: 25px; font-weight: bold;">{{ finalPrice.toFixed(2) }}</span>
                     </div>
                     <n-button
                         icon-placement="left"
@@ -1183,6 +1406,61 @@ useProductSeo({product, sku: category, httpStatus});
           :product="product"
           :category="category"
       />
+      <n-modal
+          :show="showCouponModal"
+          preset="dialog"
+          :show-icon="false"
+          :closable="true"
+          :mask-closable="true"
+          :block-scroll="false"
+          style="width: 520px; padding: 0; border-radius: 18px; line-height: 1.4; overflow: hidden;"
+          :on-update:show="(value: boolean) => (showCouponModal = value)"
+          :z-index="1000"
+          aria-label="选择优惠券"
+      >
+        <div class="coupon-modal">
+          <div class="coupon-modal__header">
+            <h3 class="coupon-modal__title">选择优惠券</h3>
+            <p class="coupon-modal__subtitle">
+              当前订单金额 ¥{{ money.toFixed(2) }}，已选优惠券可抵扣 ¥{{ couponDiscountAmount.toFixed(2) }}
+            </p>
+          </div>
+          <div class="coupon-modal__exchange">
+            <n-input
+                v-model:value="couponExchangeCode"
+                placeholder="输入优惠码兑换优惠券"
+                clearable
+                @keyup.enter="onExchangeCoupon"
+            />
+            <n-button
+                type="primary"
+                secondary
+                :loading="couponExchanging"
+                @click="onExchangeCoupon"
+            >
+              兑换
+            </n-button>
+          </div>
+          <div class="coupon-modal__body">
+            <common-coupon-list
+                :coupons="usableCoupons"
+                :model-value="selectedMemberCouponId"
+                :price="money"
+                @update:model-value="onSelectCoupon"
+            />
+          </div>
+          <div class="coupon-modal__footer">
+            <n-button secondary @click="showCouponModal = false">取消</n-button>
+            <n-button type="primary" @click="showCouponModal = false">
+              {{
+                selectedCoupon
+                  ? `确定（已减 ¥${formatCouponNumber(couponDiscountAmount)}）`
+                  : '确定'
+              }}
+            </n-button>
+          </div>
+        </div>
+      </n-modal>
     </div>
     <div v-else class="container" style="margin: 15px">
       <n-card
@@ -1663,5 +1941,142 @@ html.van-theme-dark .nav-item {
 
 :deep(.n-tabs .n-tabs-tab-pad) {
   width: 20px;
+}
+
+.buy-coupon-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--bomaos-border-color);
+  border-radius: 10px;
+  background: var(--bomaos-gray-1);
+  color: var(--bomaos-text-color);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--bomaos-color-primary);
+  }
+
+  &.is-chosen {
+    border-color: color-mix(in srgb, var(--bomaos-color-primary) 55%, transparent);
+    background: color-mix(in srgb, var(--bomaos-color-primary) 7%, var(--bomaos-background-color));
+
+    .buy-coupon-trigger__sub {
+      color: #ff4d5e;
+      font-weight: 600;
+    }
+  }
+
+  &__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255, 77, 94, 0.1);
+    color: #ff4d5e;
+  }
+
+  &__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__title {
+    overflow: hidden;
+    color: var(--bomaos-text-color);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__sub {
+    color: var(--bomaos-text-color-2);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  &__action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    color: var(--bomaos-color-primary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
+
+.coupon-saved {
+  margin-right: 8px;
+  color: #ff4d5e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.coupon-modal {
+  display: flex;
+  flex-direction: column;
+  background: var(--bomaos-background-color);
+
+  &__header {
+    flex: none;
+    padding: 20px 48px 14px 20px;
+    border-bottom: 1px solid var(--bomaos-border-color);
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--bomaos-text-color);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__subtitle {
+    margin: 4px 0 0;
+    color: var(--bomaos-text-color-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  &__exchange {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 0;
+  }
+
+  &__body {
+    flex: 1;
+    height: min(50vh, 460px);
+    min-height: 240px;
+    overflow: hidden;
+  }
+
+  &__footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--bomaos-border-color);
+    background: var(--bomaos-background-color);
+  }
 }
 </style>

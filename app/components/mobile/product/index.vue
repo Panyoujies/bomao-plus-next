@@ -2,14 +2,8 @@
 import type {Product} from "~/api/product/product/model";
 import {getProduct} from "~/api/product/product";
 import {getProductReviews} from "~/api/product/review";
-import type {ProductSku} from "~/api/product/sku/model";
 import {useProductSkuSelection} from "~/composables/useProductSkuSelection";
-import type {FormInst} from "naive-ui";
-import type {CreateOrdersParam, PaymentResult} from "~/api/income/orders/model";
-import {createOrder} from "~/api/income/orders";
-import {listPayConfigs} from "~/api/settings/pay-config";
-import type {PayConfig} from "~/api/settings/pay-config/model";
-import {formatAmount, getShippingTypeName, getShippingTypeTagType, parseIdList} from "~/utils/common-util";
+import {getShippingTypeName, getShippingTypeTagType} from "~/utils/common-util";
 import {
   CommentOutlined,
   CustomerServiceOutlined,
@@ -19,34 +13,28 @@ import {
   ThunderboltOutlined
 } from "@ant-design/icons-vue";
 import {useSettingStore} from "~/store/useSettingStore";
-import type {StoreSetting} from "~/api/settings/store-setting/model";
 import {useMemberStore} from "~/store/useMemberStore";
-import {Vue3Lottie} from "vue3-lottie";
+import {useFeatureSettings} from "~/composables/useFeatureSettings";
 
 const token = useCookie("token");
-const requestURL = useRequestURL();
 const route = useRoute();
+const requestURL = useRequestURL();
 
 const settingStore = useSettingStore();
-const setting = settingStore.setting || ({} as StoreSetting);
 const productReviewEnabled = computed(
     () => Number(settingStore.setting?.enableProductReview ?? 1) === 1
 );
-const { $isMobile, $isDesktop, $isTablet } = useNuxtApp();
+const { features } = useFeatureSettings();
 const memberStore = useMemberStore();
 if (token.value) {
   memberStore.fetchMemberInfo();
 }
-
-const { info } = storeToRefs(useMemberStore());
+const { info } = storeToRefs(memberStore);
 
 const props = defineProps<{
-  // 弹窗是否打开
+  // 商品唯一链接
   uniqueLink: string;
 }>();
-
-//
-const formRef = ref<FormInst | null>(null)
 
 // 商品
 const product = ref<Product>({});
@@ -62,84 +50,53 @@ const {
   initialize: initializeSku
 } = useProductSkuSelection(product);
 const category = computed(() => activeSku.value);
-const money = ref<number>(0);
-const paymentActiveType = ref<number>(0);
-const paymentList = ref<PayConfig[]>([]);
-
-// 存储商品的单价
 const unitPrice = ref<number>(0);
 
-/**
- * 订单提交字段
- */
-const { form } = useFormData<CreateOrdersParam>({
-  productId: undefined,
-  skuId: undefined,
-  categoryId: undefined,
-  couponCode: '',
-  number: undefined,
-  paymentType: '',
-  payConfigId: undefined,
-  // 初始化动态字段对象
-  dynamicFields: {},
-  receiverName: '',
-  receiverPhone: '',
-  receiverAddress: '',
-  agreement: false
-})
+const syncUnitPrice = () => {
+  const raw = activeSku.value?.price ?? product.value.price ?? 0;
+  const value = Number(raw);
+  unitPrice.value = Number.isFinite(value) ? value : 0;
+};
 
-const rules = reactive({
-  number: {
-    type: 'number',
-    required: true,
-    trigger: ['blur', 'change'],
-    message: '请输入购买的商品数量'
-  },
-  paymentType: {
-    required: true,
-    trigger: ['blur', 'input'],
-    message: '请选择支付方式'
-  },
-})
-
-/**
- * 是否实物发货
- */
-const isPhysical = computed(() => {
-  const type = hasSpecs.value
-      ? activeSku.value?.shippingType
-      : product.value.shippingType;
-  return type === 2;
+const inviteUrl = computed(() => {
+  const sid = info.value?.sid;
+  if (!sid) return '';
+  const url = new URL(route.fullPath, requestURL.origin);
+  url.searchParams.set('sid', sid);
+  return url.toString();
 });
 
-/** 当前 SKU / 商品的发货方式 */
-const shippingType = computed(() =>
-    hasSpecs.value ? category.value?.shippingType : product.value.shippingType
+const estimatedRebate = computed(() =>
+  unitPrice.value * (Number(info.value?.rebatePercentage ?? 0) / 100)
 );
-const shippingName = computed(() => getShippingTypeName(shippingType.value));
-const shippingTagType = computed(() => getShippingTypeTagType(shippingType.value));
 
-/** 当前 SKU / 商品的库存 */
-const stockCount = computed(() =>
-    hasSpecs.value ? category.value?.unusedCount : product.value.unusedCount
+const showInviteRebate = computed(
+  () => !!token.value && !!info.value && features.value.inviteRebate
 );
-const stockDisplay = computed(() => {
-  const stock = stockCount.value;
-  if (stock === undefined || stock === null) {
-    return '—';
+
+const showSharePopup = ref(false);
+
+const shareUrl = computed(() => {
+  try {
+    return new URL(route.fullPath, requestURL.origin).toString();
+  } catch {
+    return requestURL.origin + route.fullPath;
   }
-  return stock > 0 ? stock : '不足';
 });
 
-/** 最低起购数量 */
-const minBuy = computed(() =>
-    hasSpecs.value ? category.value?.minPurchaseQuantity : product.value.minPurchaseQuantity
-);
-
-/** 销量 */
-const salesVolume = computed(() => Number(product.value.salesVolume ?? 0));
-
-
+const onCopyUrl = (value: string) => {
+  if (!value) {
+    showNotify({type: 'warning', message: '分享链接尚未加载完成'});
+    return;
+  }
+  if (!navigator.clipboard) {
+    showNotify({type: 'warning', message: '当前浏览器不支持复制，请手动复制'});
+    return;
+  }
+  navigator.clipboard.writeText(value)
+      .then(() => showNotify({type: 'success', message: '复制成功'}))
+      .catch(() => showNotify({type: 'warning', message: '复制失败'}));
+};
 
 /**
  * 公告详情
@@ -177,22 +134,16 @@ onBeforeUnmount(() => {
 const {data: productData, error: productError} = await useAsyncData(
     `read_product_${props.uniqueLink}`,
     () => getProduct(props.uniqueLink),
-    {default: () => null}
+    {server: true, lazy: false, default: () => null}
 )
 
 product.value = (productData.value ?? {}) as Product;
 
 if (product.value.productId) {
-  form.productId = product.value.productId;
   const skuParam = route.query.sku;
   const requestedSku = Array.isArray(skuParam) ? skuParam[0] : skuParam;
-  const initialSku = initializeSku(requestedSku);
-  const initialPrice = Number(initialSku?.price ?? product.value.price ?? 0);
-  money.value = initialPrice;
-  unitPrice.value = initialPrice;
-  form.skuId = initialSku?.skuId;
-  form.categoryId = initialSku?.skuId;
-  form.number = initialSku?.minPurchaseQuantity ?? product.value.minPurchaseQuantity;
+  initializeSku(requestedSku);
+  syncUnitPrice();
 
   /**
    * 是否打开公告
@@ -204,6 +155,10 @@ if (product.value.productId) {
     }, 500)
   }
 }
+
+watch(activeSku, () => {
+  syncUnitPrice();
+});
 
 /**
  * 评论首页数据由父组件 SSR 获取，评论组件只负责后续加载更多。
@@ -220,32 +175,8 @@ const {data: productReviewSummary} = await useAsyncData(
         limit: 5
       });
     },
-    {default: () => null}
+    {server: true, lazy: false, default: () => null}
 );
-
-/**
- * 获取支付渠道列表
- */
-const productPayConfigIds = parseIdList(product.value.payConfigIds);
-await useAsyncData("read_pay_config", async () => listPayConfigs()).then((d) => {
-  paymentList.value = (d.data.value ?? []).filter((config) => {
-    // 商品指定了支付方式时，只保留选中的配置
-    if (productPayConfigIds.length > 0 &&
-        !productPayConfigIds.includes(Number(config.id))) {
-      return false;
-    }
-    // 判断是否开启商品
-    if (config.isProduct === 1) {
-      // 如果开启商品，根据设备类型进一步过滤
-      if ($isMobile() || $isTablet()) {
-        return config.isMobile === 1; // 过滤支持移动端的配置
-      } else if ($isDesktop()) {
-        return config.isDesktop === 1; // 过滤支持电脑端的配置
-      }
-    }
-    return false; // 如果设备类型不明确，不显示任何配置
-  });
-})
 
 /**
  * 把当前规格同步到地址栏，刷新/分享链接后 SSR 能直接选中对应规格
@@ -294,271 +225,66 @@ watch(() => route.query.sku, (value) => {
   applySku(nextSku);
 });
 
-/**
- * 切换支付方式
- * @param value
- */
-const onSwitchPayment = (value: PayConfig) => {
-  paymentActiveType.value = value.id as number;
-  form.paymentType = value.driver as string;
-  form.payConfigId = value.id;
-}
+/** 当前 SKU / 商品的发货方式 */
+const shippingType = computed(() =>
+    hasSpecs.value ? activeSku.value?.shippingType : product.value.shippingType
+);
+const shippingName = computed(() => getShippingTypeName(shippingType.value));
+const shippingTagType = computed(() => getShippingTypeTagType(shippingType.value));
 
-/**
- * 处理自定义输入框配置
- * @param value
- */
-const processedCustomData = (value?: string | null) => {
-  if (!value) {
-    return [] as string[][];
+/** 当前 SKU / 商品的库存 */
+const stockCount = computed(() =>
+    hasSpecs.value ? activeSku.value?.unusedCount : product.value.unusedCount
+);
+const stockDisplay = computed(() => {
+  const stock = stockCount.value;
+  if (stock === undefined || stock === null) {
+    return '—';
   }
-  return value
-      .split('\n')
-      .map(item => item.split('='))
-      .filter(item => item[0]?.trim());
-};
-
-const dynamicInputSource = computed(() => {
-  if (!hasSpecs.value && product.value.customInputEnabled === 1) {
-    return product.value.customInput;
-  } else if (hasSpecs.value && activeSku.value?.customInputEnabled === 1) {
-    return activeSku.value?.customInput;
-  }
-  return '';
+  return stock > 0 ? stock : '不足';
 });
 
-/**
- * 处理原始价格配置字符串，转换成 PriceConfig 数组。
- * @param value 原始配置字符串
- * @returns 转换后的价格配置数组
- */
-const processPriceConfig = (value?: string | null): PriceConfig[] => {
-  if (!value) {
-    return [];
-  }
-  return value
-      .split('\n')
-      .map(item => {
-        const [quantity, price] = item.split('=');
-        return [parseInt(quantity, 10), parseFloat(price)] as PriceConfig;
-      })
-      .filter(([quantity, price]) => Number.isFinite(quantity) && Number.isFinite(price));
-};
-
-type PriceConfig = [number, number]; // [最小数量, 单价]
-
-/**
- * 根据购买数量计算满减后的总价格。
- * @param quantity 购买数量
- * @param priceConfig 价格配置数组
- * @returns 满减后的总价格
- */
-const calculateTotalPrice = (quantity: number, priceConfig: PriceConfig[]): number => {
-  // 按最小数量降序排序
-  priceConfig.sort((a, b) => b[0] - a[0]);
-
-  // 检查是否达到最低批发数量
-  if (priceConfig.length > 0 && quantity < priceConfig[priceConfig.length - 1][0]) {
-    // 数量小于最低批发数量，使用原价
-    return parseFloat((quantity * unitPrice.value).toFixed(2));
-  }
-
-  for (const [minQuantity, unitPrice] of priceConfig) {
-    if (quantity >= minQuantity) {
-      // 保留两位小数并转换回数字
-      return parseFloat((quantity * unitPrice).toFixed(2));
-    }
-  }
-
-  // 如果没有符合的折扣区间，使用原价
-  return parseFloat((quantity * unitPrice.value).toFixed(2));
-};
-
-/**
- * 商品数量处理
- */
-const onChangeNumber = (v: number) => {
-  const quantity = Number(v);
-  if (!Number.isFinite(quantity) || quantity < 0) {
-    money.value = 0;
-    return;
-  }
-  if (hasSpecs.value && activeSku.value?.wholesaleEnabled === 1 && !product.value.resellerSite) {
-    const priceConfig = processPriceConfig(activeSku.value?.wholesaleConfig as string);
-    money.value = calculateTotalPrice(v, priceConfig);
-  } else if (!hasSpecs.value && product.value.wholesaleEnabled === 1 && !product.value.resellerSite) {
-    // 如果商品未启用品类，但启用了批发
-    const priceConfig = processPriceConfig(product.value?.wholesaleConfig as string);
-    money.value = calculateTotalPrice(v, priceConfig);
-  } else {
-    money.value = parseFloat((unitPrice.value * v).toFixed(2));
-  }
-}
-
-/**
- * 监听商品数量变化
- */
-watch(() => form.number, (number) => {
-  onChangeNumber(number as number);
-})
-
-/**
- * 初始自动计算商品价格
- */
-onChangeNumber(
-    hasSpecs.value
-        ? Number(activeSku.value?.minPurchaseQuantity ?? 1)
-        : Number(product.value.minPurchaseQuantity ?? 1)
+/** 最低起购数量 */
+const minBuy = computed(() =>
+    hasSpecs.value ? activeSku.value?.minPurchaseQuantity : product.value.minPurchaseQuantity
 );
 
-watch(activeSku, (sku) => {
-  if (!sku) return;
-  form.skuId = sku.skuId;
-  form.categoryId = sku.skuId;
-  form.number = Number(sku.minPurchaseQuantity ?? 1);
-  form.dynamicFields = {};
-  const price = Number(sku.price ?? 0);
-  unitPrice.value = price;
-  onChangeNumber(form.number);
+/** 销量 */
+const salesVolume = computed(() => Number(product.value.salesVolume ?? 0));
+
+const confirmPath = computed(() => {
+  const base = `/order/confirm/${encodeURIComponent(props.uniqueLink)}`;
+  const skuId = activeSku.value?.skuId;
+  return skuId ? `${base}?sku=${encodeURIComponent(String(skuId))}` : base;
 });
 
-const minValue = computed(() => {
-  if (!hasSpecs.value) {
-    if (product.value.unusedCount === 0) return 0;
-    return Math.min(Number(product.value.unusedCount ?? 0), Number(product.value.minPurchaseQuantity ?? 1));
-  }
-  const stock = Number(activeSku.value?.unusedCount ?? 0);
-  if (stock === 0) return 0;
-  return Math.min(stock, Number(activeSku.value?.minPurchaseQuantity ?? 1));
-});
-
-const maxValue = computed(() => {
-  if (!hasSpecs.value) {
-    const stock = Number(product.value.unusedCount ?? 0);
-    if (stock <= 0) return 0;
-    return product.value.maxPurchaseQuantity == null
-        ? stock
-        : Math.min(stock, Number(product.value.maxPurchaseQuantity));
-  }
-  const stock = Number(activeSku.value?.unusedCount ?? 0);
-  if (stock <= 0) return 0;
-  return activeSku.value?.maxPurchaseQuantity == null
-      ? stock
-      : Math.min(stock, Number(activeSku.value.maxPurchaseQuantity));
-});
-
-const showChecked = ref<boolean>(false);
-const agreementChecked = ref<boolean>(false);
-
-/**
- * 用户协议
- */
-const onChecked = (e:Event) => {
-  if (!e.target.checked) {
-    form.agreement = e.target.checked;
-    return
-  }
-  agreementChecked.value = e.target.checked;
-  showChecked.value = true;
-}
-
-/**
- * 同意协议
- */
-const onAgreeAgreement = (checked: boolean) => {
-  form.agreement = checked
-}
-
-/**
- * 提交按钮加载
- */
-const submitLoading = ref<boolean>(false);
-
-const showSubmitDialog = ref<boolean>(false);
-const paymentResult = ref<PaymentResult>({});
-
-/**
- * 提交订单，并且支付
- */
-const onSubmit = () => {
-  if (submitLoading.value) {
-    return;
-  }
-  submitLoading.value = true;
-  if (!token.value || !info) {
-    submitLoading.value = false;
-    message.warning('您还未登陆、请先登陆！');
-    navigateTo({path: '/login', query: {from: route.fullPath}});
-    return;
-  }
-  if (setting.isAgreementEnabled === 1 && !form.agreement) {
-    submitLoading.value = false;
-    showNotify({ type: 'danger', message: '请先同意本站售后协议！' });
-    return;
-  }
-  if (!form.paymentType) {
-    submitLoading.value = false;
-    showNotify({ type: 'primary', message: '请选择支付方式！' });
-    return;
-  }
-  if (isPhysical.value &&
-      (!form.receiverName?.trim() || !form.receiverPhone?.trim() || !form.receiverAddress?.trim())) {
-    submitLoading.value = false;
-    showNotify({ type: 'warning', message: '请填写完整的收货信息！' });
-    return;
-  }
-  if (!formRef.value) {
-    submitLoading.value = false;
-    message.error('表单尚未加载完成，请刷新页面后重试');
-    return;
-  }
-  formRef.value.validate((errors) => {
-    if (!errors) {
-      showLoadingToast({
-        duration: 0,
-        forbidClick: true,
-        message: '正在创建订单...',
-      });
-      createOrder(form).then((d) => {
-        closeToast();
-        submitLoading.value = false;
-        switch (d.paymentType) {
-          case 'balance':
-            showNotify({ type: 'success', message: '使用金额支付成功！' });
-            setTimeout(() => {
-              navigateTo('/user/orders')
-            }, 1500);
-            break;
-          default:
-            showNotify({ type: 'success', message: '订单创建完成、正在前往支付' });
-            setTimeout(() => {
-              showSubmitDialog.value = true;
-              paymentResult.value = d;
-            }, 1000);
-            break;
-        }
-      }).catch((error) => {
-        closeToast();
-        submitLoading.value = false;
-        showNotify({ type: 'warning', message: error.message });
-      }).finally(() => {
-      })
-    } else {
-      submitLoading.value = false;
+// 离开商品详情前让底部提交栏向下收回到屏幕外
+const retractSubmitBar = () => {
+  if (!import.meta.client) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const bar = document.querySelector<HTMLElement>('.mobile-submit-bar:not(.is-retracting)');
+  if (!bar) return;
+  const ghost = bar.cloneNode(true) as HTMLElement;
+  ghost.classList.add('is-retracting');
+  ghost.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(ghost);
+  bar.style.opacity = '0';
+  bar.style.pointerEvents = 'none';
+  window.setTimeout(() => {
+    ghost.remove();
+    if (bar.isConnected) {
+      bar.style.opacity = '';
+      bar.style.pointerEvents = '';
     }
-  })
-}
+  }, 360);
+};
 
-const targetSection = ref(null); // 创建 ref 引用目标金额素
-
-const scrollToSection = () => {
-  // 使用 ref 获取目标金额素并滚动到它
-  if (targetSection.value) {
-    targetSection.value.scrollIntoView({
-      behavior: 'smooth',  // 平滑滚动
-      block: 'start'       // 滚动到金额素的顶部
-    });
+const goConfirm = () => {
+  retractSubmitBar();
+  if (!token.value) {
+    return navigateTo({path: '/login', query: {from: confirmPath.value}});
   }
+  return navigateTo(confirmPath.value);
 };
 
 /**
@@ -574,31 +300,32 @@ useProductSeo({product, sku: category, httpStatus});
 </script>
 
 <template>
-  <div>
+  <div class="mobile-product-page">
     <div v-if="product && product.status === 1" class="container" style="min-height: calc(100vh - 431px); margin: 15px">
       <n-card
           :bordered="false"
           :segmented="{
-                  content: true,
+                  content: hasSpecs,
                   footer: 'soft'
                 }"
           style="height: 100%"
           :header-style="{padding: '0px', fontSize: 'inherit'}"
-          :content-style="{padding: '20px'}"
+          :content-style="hasSpecs ? {padding: '20px'} : {padding: '0px'}"
       >
         <template #header>
-          <div class="m-product-hero">
+          <div class="m-product-body">
             <div class="m-product-cover">
               <n-image
+                  :key="displayImage"
                   width="100%"
-                  height="240"
+                  height="100%"
                   :src="displayImage"
                   :alt="product.name"
-                  object-fit="contain"
+                  object-fit="cover"
                   class="m-product-cover__image"
               />
             </div>
-            <div class="m-product-body">
+            <div class="m-product-info">
               <div class="m-product-tags">
                 <n-tag v-if="product.classifyName" size="small" :bordered="false">
                   {{ product.classifyName }}
@@ -646,237 +373,73 @@ useProductSeo({product, sku: category, httpStatus});
                   <span><strong>{{ minBuy ?? 1 }}</strong> 起购</span>
                 </div>
               </div>
-              <div class="m-product-trust">
-                <span v-if="shippingName !== '未知'">
-                  <thunderbolt-outlined />
-                  {{ shippingName }}
-                </span>
-                <span>
-                  <safety-certificate-outlined />
-                  售后保障
-                </span>
-                <span>
-                  <customer-service-outlined />
-                  人工客服
-                </span>
-              </div>
             </div>
           </div>
         </template>
         <template v-if="hasSpecs">
-          <template v-if="category">
-            <!-- 未开启商品规格的批发价格 -->
-            <div v-if="category.wholesaleEnabled === 1 && !product.resellerSite">
-              <n-alert :show-icon="false" style="margin-bottom: 15px">
-                <template v-for="(item, index) in processPriceConfig(category?.wholesaleConfig as string)" :key="index">
-                  购买{{ item[0] }}个以上，每个 {{ item[1].toFixed(2) }} 元。
-                </template>
-              </n-alert>
-            </div>
-          </template>
-        </template>
-        <template v-else-if="!hasSpecs && product.wholesaleEnabled === 1 && !product.resellerSite">
-          <n-alert :show-icon="false" style="margin-bottom: 15px">
-            <template v-for="(item, index) in processPriceConfig(product.wholesaleConfig as string)" :key="index">
-              购买{{ item[0] }}个以上，每个 {{ item[1].toFixed(2) }} 元。
-            </template>
-          </n-alert>
-        </template>
-        <div class="m-purchase-head">
-          <div class="m-purchase-head__main">
-            <div class="m-purchase-head__title">购买商品</div>
-            <div class="m-purchase-head__desc">选择数量与支付方式后提交订单</div>
-          </div>
-        </div>
-        <n-form
-            ref="formRef"
-            :model="form"
-            :rules="rules"
-            size="large"
-        >
-          <n-form-item v-if="hasSpecs" label="选择规格">
-            <div class="sku-spec-groups">
-              <div v-for="group in specGroups" :key="group.groupId" class="sku-spec-group">
-                <div class="sku-spec-label">{{ group.name }}</div>
-                <n-row :gutter="[12, 12]">
-                  <n-col :span="8" v-for="value in group.values" :key="value.valueId">
-                    <common-check-item
-                        :checked="isValueSelected(group.groupId, value.valueId)"
-                        :disabled="isValueDisabled(group.groupId, value.valueId)"
-                        :on-toggle="() => onSelectSpecValue(group.groupId, value.valueId)"
-                        style="padding: 8px 10px;"
-                    >
-                      <div style="display: flex; align-items: center; justify-content: center; gap: 6px;">
-                        <n-image
-                            v-if="value.image"
-                            width="20"
-                            height="20"
-                            object-fit="contain"
-                            :src="value.image"
-                            :alt="value.value"
-                            :preview-disabled="true"
-                        />
-                        <span style="font-size: 15px">{{ value.value }}</span>
-                      </div>
-                    </common-check-item>
-                  </n-col>
-                </n-row>
+          <div class="sku-spec-groups">
+            <div v-for="group in specGroups" :key="group.groupId" class="sku-spec-group">
+              <div class="sku-spec-label">{{ group.name }}</div>
+              <div class="sku-spec-values">
+                <div
+                    v-for="value in group.values"
+                    :key="value.valueId"
+                    class="sku-spec-value"
+                >
+                  <common-check-item
+                      :checked="isValueSelected(group.groupId, value.valueId)"
+                      :disabled="isValueDisabled(group.groupId, value.valueId)"
+                      :on-toggle="() => onSelectSpecValue(group.groupId, value.valueId)"
+                      style="padding: 8px 10px;"
+                  >
+                    <div class="sku-spec-value__content">
+                      <n-image
+                          v-if="value.image"
+                          width="20"
+                          height="20"
+                          object-fit="contain"
+                          :src="value.image"
+                          :alt="value.value"
+                          :preview-disabled="true"
+                      />
+                      <span class="sku-spec-value__text">{{ value.value }}</span>
+                    </div>
+                  </common-check-item>
+                </div>
               </div>
             </div>
-          </n-form-item>
-          <template v-if="(!hasSpecs && product?.customInputEnabled == 1) || (hasSpecs && category?.customInputEnabled == 1)">
-            <n-form-item
-                v-for="(item, index) in processedCustomData(dynamicInputSource)"
-                :key="index"
-                :label="`${item[1]}`"
-                :path="`dynamicFields.${item[0]}`"
-                :rule="{
-                        required: item[2] == 'true',
-                        message: `请输入${item[1]}`,
-                        trigger: ['input', 'blur']
-                      }"
-            >
-              <n-input v-model:value="form.dynamicFields![item[0]]" :placeholder="`请输入${item[1]}`" clearable/>
-            </n-form-item>
-          </template>
-          <n-form-item
-              v-if="!product.resellerSite"
-              label="折扣代码"
-              path="couponCode"
-          >
-            <n-input v-model:value="form.couponCode" placeholder="请输入折扣代码" />
-          </n-form-item>
-          <n-form-item
-              label="商品数量"
-              path="number"
-          >
-            <n-input-number
-                v-model:value="form.number"
-                placeholder="请输入商品数量"
-                :default-value="!hasSpecs ? (product.minPurchaseQuantity as number) : (category?.minPurchaseQuantity as number)"
-                :min="minValue"
-                :max="maxValue"
-                style="width: 100%"
-                @update:value="onChangeNumber"
-            />
-          </n-form-item>
-          <template v-if="isPhysical">
-            <n-form-item
-                label="收货人"
-                path="receiverName"
-                :show-feedback="false"
-                style="margin-bottom: 15px"
-            >
-              <n-input
-                  v-model:value="form.receiverName"
-                  maxlength="100"
-                  placeholder="请输入收货人姓名"
-                  clearable
-              />
-            </n-form-item>
-            <n-form-item
-                label="联系电话"
-                path="receiverPhone"
-                :show-feedback="false"
-                style="margin-bottom: 15px"
-            >
-              <n-input
-                  v-model:value="form.receiverPhone"
-                  maxlength="30"
-                  placeholder="请输入收货人手机号"
-                  clearable
-              />
-            </n-form-item>
-            <n-form-item
-                label="收货地址"
-                path="receiverAddress"
-                :show-feedback="false"
-                style="margin-bottom: 15px"
-            >
-              <n-input
-                  v-model:value="form.receiverAddress"
-                  type="textarea"
-                  :autosize="{ minRows: 2, maxRows: 4 }"
-                  maxlength="500"
-                  placeholder="请输入省/市/区及详细收货地址"
-                  clearable
-              />
-            </n-form-item>
-          </template>
-          <n-alert
-              v-if="paymentList.length === 0"
-              type="warning"
-              :bordered="false"
-              style="margin-bottom: 12px"
-          >
-            暂无可用支付方式，请稍后刷新页面重试。
-          </n-alert>
-          <n-form-item
-              label="支付方式"
-              path="paymentType"
-              :show-feedback="false"
-              style="margin-bottom: 15px"
-          >
-            <n-row :gutter="[10, 10]">
-              <n-col
-                  :span="24"
-                  v-for="payment in paymentList"
-                  :key="payment.id"
-              >
-                <common-check-item
-                    :checked="paymentActiveType == payment.id"
-                    :on-toggle="() => onSwitchPayment(payment)"
-                >
-                  <div
-                      class="payment-btn"
-                      style="display: flex; align-items: center; justify-content: center"
-                  >
-                    <n-image
-                        width="20"
-                        height="20"
-                        object-fit="contain"
-                        :src="getNameAndColor(payment?.driver as string).icon"
-                        :alt="payment.name"
-                        :preview-disabled="true"
-                    />
-                    <span style="margin-left: 8px; font-size: 17px">{{ payment.driver !== 'balance' ? payment.name : token ? (payment.name + ' (' + formatAmount(info?.balance) + '金额)') : payment.name }}</span>
-                  </div>
-                </common-check-item>
-              </n-col>
-            </n-row>
-          </n-form-item>
-          <a-checkbox
-              v-if="setting.isAgreementEnabled === 1"
-              :checked="form.agreement"
-              size="large"
-              @change="onChecked"
-          >
-            我已阅读并承诺遵守本站售后协议
-          </a-checkbox>
-        </n-form>
+          </div>
+        </template>
         <template #action>
-          <div class="footer-bar">
-            <div class="money">
-              <span class="small">¥</span>
-              <span style="font-size: 25px; font-weight: bold;">{{ money.toFixed(2) }}</span>
+          <div class="m-product-action">
+            <div class="m-product-trust">
+              <span v-if="shippingName !== '未知'">
+                <thunderbolt-outlined />
+                {{ shippingName }}
+              </span>
+              <span>
+                <safety-certificate-outlined />
+                售后保障
+              </span>
+              <span>
+                <customer-service-outlined />
+                人工客服
+              </span>
             </div>
-            <n-button
-                icon-placement="left"
-                round
-                strong
-                secondary
-                type="primary"
-                size="large"
-                :loading="submitLoading"
-                v-debounce="onSubmit"
+            <button
+                type="button"
+                class="m-product-share-btn"
+                @click="showSharePopup = true"
             >
-              <template #icon>
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="-3 -4 24 24">
-                  <path fill="currentColor" d="M7 16a2 2 0 1 1 0-4a2 2 0 0 1 0 4m7 0a2 2 0 1 1 0-4a2 2 0 0 1 0 4M.962 1.923A.962.962 0 0 1 .962 0h1.151c.902 0 1.682.626 1.878 1.506l1.253 5.642c.196.88.976 1.506 1.878 1.506h7.512l1.442-5.77H6.731a.962.962 0 0 1 0-1.922h9.345a1.923 1.923 0 0 1 1.866 2.39L16.5 9.12a1.923 1.923 0 0 1-1.866 1.457H7.122a3.846 3.846 0 0 1-3.755-3.012L2.113 1.923z"/>
-                </svg>
-              </template>
-              {{ token ? '提交订单' : '请先登录' }}
-            </n-button>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="2.5"/>
+                <circle cx="6" cy="12" r="2.5"/>
+                <circle cx="18" cy="19" r="2.5"/>
+                <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>
+              </svg>
+              <span>{{ showInviteRebate ? '分享返利' : '分享' }}</span>
+            </button>
           </div>
         </template>
       </n-card>
@@ -943,12 +506,6 @@ useProductSeo({product, sku: category, httpStatus});
           compact
           style="margin-top: 15px"
       />
-      <mobile-product-submit-dialog
-          v-model:visible="showSubmitDialog"
-          :payment-result="paymentResult"
-          :product="product"
-          :category="category"
-      />
     </div>
     <div v-else class="container" style=" margin: 15px">
       <n-card
@@ -971,7 +528,87 @@ useProductSeo({product, sku: category, httpStatus});
       </n-card>
     </div>
     <mobile-product-placard-dialog v-model:visible="showPlacardDialog" :product="product" @done="acknowledgePlacard"/>
-    <mobile-product-agreement-dialog v-model:visible="showChecked" :checked="agreementChecked" @done="onAgreeAgreement"/>
+    <van-popup
+        teleport="body"
+        v-model:show="showSharePopup"
+        position="bottom"
+        round
+        closeable
+        safe-area-inset-bottom
+        class="product-share-popup"
+        :style="{ backgroundColor: 'var(--bomaos-background-color)' }"
+    >
+      <div class="product-share-sheet">
+        <div class="product-share-sheet__head">
+          <h3>{{ showInviteRebate ? '分享返利' : '分享商品' }}</h3>
+          <p>{{ showInviteRebate ? '好友通过你的推广链接下单，你可获得相应返利' : '分享商品链接给好友' }}</p>
+        </div>
+        <div class="product-share-sheet__body">
+          <div class="product-share-qr">
+            <div class="product-share-qr__code">
+              <n-qr-code
+                  v-if="shareUrl"
+                  :value="shareUrl"
+                  :size="116"
+                  :padding="6"
+              />
+            </div>
+            <span>扫码打开商品</span>
+          </div>
+
+          <div class="product-share-section">
+            <div class="product-share-section__title">商品链接</div>
+            <div class="product-share-link-row">
+              <input
+                  class="product-share-link-input"
+                  :value="shareUrl"
+                  readonly
+                  disabled
+                  aria-label="商品链接"
+              />
+              <button
+                  type="button"
+                  class="product-share-copy-btn"
+                  @click="onCopyUrl(shareUrl)"
+              >
+                复制链接
+              </button>
+            </div>
+          </div>
+
+          <div v-if="showInviteRebate" class="product-share-section is-rebate">
+            <div class="product-share-section__head">
+              <span class="product-share-section__title">推广链接</span>
+              <span class="product-share-income">
+                预估收入: ¥ {{ estimatedRebate.toFixed(2) }}
+              </span>
+            </div>
+            <div class="product-share-link-row">
+              <input
+                  class="product-share-link-input"
+                  :value="inviteUrl"
+                  readonly
+                  disabled
+                  aria-label="推广链接"
+              />
+              <button
+                  type="button"
+                  class="product-share-copy-btn is-primary"
+                  @click="onCopyUrl(inviteUrl)"
+              >
+                复制链接
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </van-popup>
+    <mobile-common-submit-bar
+        v-if="product && product.status === 1"
+        :price="unitPrice"
+        :button-text="token ? '提交订单' : '请先登录'"
+        @click="goConfirm"
+    />
   </div>
 </template>
 
@@ -988,64 +625,65 @@ useProductSeo({product, sku: category, httpStatus});
 }
 
 /* 商品头部 */
-.m-product-hero {
+.m-product-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
   background: var(--bomaos-background-color);
 }
 
 .m-product-cover {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  background:
-    radial-gradient(
-      120% 100% at 100% 0%,
-      var(--bomaos-color-2) 0%,
-      transparent 60%
-    ),
-    var(--bomaos-gray-1);
+  flex: 0 0 108px;
+  width: 108px;
+  height: 108px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bomaos-gray-1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
   :deep(.n-image) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
     width: 100%;
-    height: 240px;
+    height: 100%;
   }
 
   :deep(.n-image img) {
-    max-width: 100%;
-    max-height: 240px;
-    border-radius: 8px;
-    object-fit: contain;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    object-fit: cover;
   }
 }
 
-.m-product-body {
-  padding: 14px 16px 16px;
+.m-product-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .m-product-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 5px;
+  margin-bottom: 6px;
 }
 
 .m-product-name {
   margin: 0;
   color: var(--bomaos-color-dark);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.4;
   word-break: break-word;
 }
 
 .m-product-desc {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   color: var(--bomaos-text-color-2);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 .m-product-price-row {
@@ -1053,20 +691,20 @@ useProductSeo({product, sku: category, httpStatus});
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 6px 10px;
+  margin-top: 10px;
 }
 
 .m-product-price {
   color: #d03050;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 
   span {
     margin-right: 1px;
-    font-size: 15px;
+    font-size: 14px;
   }
 }
 
@@ -1074,61 +712,238 @@ useProductSeo({product, sku: category, httpStatus});
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 4px 10px;
   color: var(--bomaos-text-color-2);
-  font-size: 12px;
+  font-size: 11px;
 
   strong {
     color: var(--bomaos-color-dark);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 }
 
+.m-product-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+}
+
 .m-product-trust {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 5px;
+  justify-content: flex-start;
 
   span {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 9px;
+    gap: 3px;
+    padding: 3px 7px;
     border-radius: 999px;
     background: var(--bomaos-color-2);
     color: var(--bomaos-color-primary);
-    font-size: 11px;
+    font-size: 10px;
+    line-height: 1.4;
+    white-space: nowrap;
   }
 
   .anticon {
-    font-size: 11px;
+    font-size: 10px;
+    padding: 0;
   }
 }
 
-/* 购买区 */
-.m-purchase-head {
-  display: flex;
+.m-product-share-btn {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
-  border-bottom: var(--bomaos-border-color);
-}
-
-.m-purchase-head__title {
-  color: var(--bomaos-color-dark);
-  font-size: 15px;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--bomaos-color-primary-border);
+  border-radius: 999px;
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-color-primary);
+  font-family: inherit;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    opacity: 0.82;
+  }
 }
 
-.m-purchase-head__desc {
-  margin-top: 2px;
+/* 分享弹窗 */
+.product-share-sheet {
+  box-sizing: border-box;
+  padding: 16px 18px calc(20px + env(safe-area-inset-bottom));
+  background: var(--bomaos-background-color);
+  color: var(--bomaos-text-color);
+}
+
+.product-share-sheet__head {
+  padding-right: 36px;
+
+  h3 {
+    margin: 0;
+    color: var(--bomaos-color-dark);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  p {
+    margin: 5px 0 0;
+    color: var(--bomaos-text-color-2);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+}
+
+.product-share-sheet__body {
+  margin-top: 14px;
+}
+
+.product-share-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
   color: var(--bomaos-text-color-2);
   font-size: 11px;
+
+  :deep(.n-qr-code) {
+    display: block;
+  }
+}
+
+.product-share-qr__code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: var(--bomaos-border-color);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.product-share-section {
+  padding: 11px;
+  border: var(--bomaos-border-color);
+  border-radius: 14px;
+  background: var(--bomaos-gray-1);
+
+  & + & {
+    margin-top: 10px;
+  }
+
+  &.is-rebate {
+    border-color: color-mix(in srgb, var(--bomaos-color-primary) 24%, transparent);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--bomaos-color-primary) 8%, var(--bomaos-background-color)),
+      var(--bomaos-background-color)
+    );
+  }
+}
+
+.product-share-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 8px;
+}
+
+.product-share-section__title {
+  color: var(--bomaos-color-dark);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.product-share-section__head + .product-share-link-row {
+  margin-top: 7px;
+}
+
+.product-share-income {
+  background: linear-gradient(
+    90deg,
+    #A0CFFF,
+    var(--bomaos-color-primary) 25%,
+    #A0CFFF 50%,
+    var(--bomaos-color-primary) 75%,
+    #A0CFFF
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.product-share-link-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.product-share-link-input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 36px;
+  padding: 0 9px;
+  border: var(--bomaos-border-color);
+  border-radius: 10px;
+  outline: none;
+  background: var(--bomaos-background-color);
+  color: var(--bomaos-text-color-2);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 36px;
+  text-overflow: ellipsis;
+}
+
+.product-share-copy-btn {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bomaos-color-primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 36px;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    opacity: 0.85;
+  }
+}
+
+:deep(.product-share-popup) {
+  overflow: hidden;
+  border-radius: 18px 18px 0 0 !important;
 }
 
 /* 详情区 */
@@ -1283,26 +1098,6 @@ useProductSeo({product, sku: category, httpStatus});
   }
 }
 
-:deep(.n-card__action) {
-  padding: 15px 20px !important;
-  .footer-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    .money {
-      font-size: 15px;
-      color: #d03050;
-      line-height: 45px;
-      font-weight: 600;
-
-      .small {
-        margin-right: 3px;
-      }
-    }
-  }
-}
-
 .latest-activity-card__badge {
   position: absolute;
   right: -3.5px;
@@ -1362,5 +1157,52 @@ html.van-theme-dark .nav-item {
 
 .sku-spec-group {
   width: 100%;
+}
+
+/* 规格值按内容自适应宽度，排不下时自动换行，避免固定三列挤压长标题 */
+.sku-spec-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sku-spec-value {
+  flex: 0 0 auto;
+  min-width: 82px;
+  max-width: 100%;
+}
+
+.sku-spec-value__content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.sku-spec-value__text {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.mobile-product-page {
+  :deep(.n-card__action) {
+    padding: 12px 14px !important;
+  }
+
+  :deep(.n-card) {
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: var(--bomaos-background-color);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  }
+
+  :deep(.n-card__action) {
+    background-color: var(--bomaos-background-color) !important;
+    border-top: var(--bomaos-border-color);
+  }
 }
 </style>

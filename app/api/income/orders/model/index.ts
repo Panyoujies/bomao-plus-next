@@ -40,6 +40,12 @@ export interface Order {
   // 优惠券ID
   couponId?: number;
 
+  // 会员优惠券ID
+  memberCouponId?: number;
+
+  // 优惠券抵扣金额
+  couponDiscount?: number;
+
   // 卡密信息
   cardSecretInfo?: string;
 
@@ -182,8 +188,10 @@ export interface CreateOrdersParam {
   categoryId?: number;
   // SKU id
   skuId?: number;
-  // 折扣代码
+  // 折扣代码（兼容旧客户端）
   couponCode?: string;
+  // 会员优惠券ID
+  memberCouponId?: number;
   // 购买数量
   number?: number;
   // 支付方式
