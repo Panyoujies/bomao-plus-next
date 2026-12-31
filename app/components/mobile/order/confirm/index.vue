@@ -8,7 +8,7 @@ import { createOrder } from '~/api/income/orders';
 import { listPayConfigs } from '~/api/settings/pay-config';
 import type { PayConfig } from '~/api/settings/pay-config/model';
 import { useProductSkuSelection } from '~/composables/useProductSkuSelection';
-import { formatAmount, getNameAndColor, getShippingTypeName, parseIdList } from '~/utils/common-util';
+import { formatAmount, getNameAndColor, getPaymentName, getShippingTypeName, parseIdList } from '~/utils/common-util';
 import { useMemberStore } from '~/store/useMemberStore';
 import { useSettingStore } from '~/store/useSettingStore';
 import type { StoreSetting } from '~/api/settings/store-setting/model';
@@ -427,6 +427,17 @@ const openCouponPopup = () => {
   showCouponPopup.value = true;
 };
 
+/** 领取确认订单页展示的优惠券后，刷新本单可用优惠券 */
+const onClaimableCouponClaimed = () => {
+  if (!token.value || Number(product.value.resellerSite) === 1) {
+    return;
+  }
+  if (!couponTouched.value) {
+    selectedMemberCouponId.value = 0;
+  }
+  refreshUsableCoupons().catch(() => undefined);
+};
+
 const onSelectCoupon = (value: number) => {
   selectedMemberCouponId.value = Number(value) || 0;
   couponTouched.value = true;
@@ -519,8 +530,7 @@ const paymentActiveType = ref<number>(0);
 const paymentTouched = ref(false);
 
 const paymentLabel = (payment: PayConfig) => {
-  const meta = payment.driver ? getNameAndColor(String(payment.driver)) : undefined;
-  const name = meta?.name || payment.name || '支付方式';
+  const name = getPaymentName(payment.driver, payment.name, '支付方式');
   if (payment.driver === 'balance' && token.value) {
     return `${name} (${formatAmount(info.value?.balance)} 金额)`;
   }
@@ -660,7 +670,12 @@ const onSubmit = () => {
       }
       showNotify({ type: 'success', message: '订单创建完成、正在前往支付' });
       setTimeout(() => {
-        paymentResult.value = result;
+        const selected = paymentList.value.find((payment) => Number(payment.id) === Number(form.payConfigId))
+          || paymentList.value.find((payment) => String(payment.driver ?? '') === String(result.paymentType ?? ''));
+        paymentResult.value = {
+          ...result,
+          paymentName: result.paymentName || selected?.name || undefined
+        };
         showSubmitDialog.value = true;
       }, 800);
     })
@@ -783,6 +798,16 @@ const onSubmit = () => {
               <van-icon name="arrow" />
             </span>
           </button>
+          <div
+              v-if="product.productId"
+              class="confirm-coupon-claims"
+          >
+            <common-product-coupon-claims
+                :product-id="Number(product.productId)"
+                variant="mobile"
+                @claimed="onClaimableCouponClaimed"
+            />
+          </div>
         </div>
 
         <div class="confirm-field">
@@ -1271,6 +1296,18 @@ const onSubmit = () => {
 
 .confirm-not-found {
   margin-top: 12px;
+}
+
+.confirm-coupon-claims {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 10px;
+
+  :deep(.product-coupon-claims) {
+    width: 100%;
+    margin-bottom: 0;
+  }
 }
 
 .confirm-coupon-trigger {

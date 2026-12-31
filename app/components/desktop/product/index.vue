@@ -21,7 +21,7 @@ import {
   SafetyCertificateOutlined,
   ThunderboltOutlined
 } from "@ant-design/icons-vue";
-import {formatAmount, getShippingTypeName, getShippingTypeTagType, parseIdList} from "~/utils/common-util";
+import {formatAmount, getPaymentName, getShippingTypeName, getShippingTypeTagType, parseIdList} from "~/utils/common-util";
 import {useSettingStore} from "~/store/useSettingStore";
 import type {StoreSetting} from "~/api/settings/store-setting/model";
 import {useFeatureSettings} from "~/composables/useFeatureSettings";
@@ -642,6 +642,17 @@ const openCouponModal = () => {
   showCouponModal.value = true;
 };
 
+/** 领取商品详情页展示的优惠券后，刷新本单可用优惠券 */
+const onClaimableCouponClaimed = () => {
+  if (!token.value || Number(product.value.resellerSite) === 1) {
+    return;
+  }
+  if (!couponTouched.value) {
+    selectedMemberCouponId.value = 0;
+  }
+  refreshUsableCoupons().catch(() => undefined);
+};
+
 const onSelectCoupon = (value: number) => {
   selectedMemberCouponId.value = Number(value) || 0;
   couponTouched.value = true;
@@ -790,8 +801,13 @@ const onSubmit = () => {
           default:
             message.success('订单创建完成、正在前往支付');
             setTimeout(() => {
+              const selected = paymentList.value.find((payment) => Number(payment.id) === Number(form.payConfigId))
+                || paymentList.value.find((payment) => String(payment.driver ?? '') === String(d.paymentType ?? ''));
               showSubmitDialog.value = true;
-              paymentResult.value = d;
+              paymentResult.value = {
+                ...d,
+                paymentName: d.paymentName || selected?.name || undefined
+              };
             }, 1500);
             break;
         }
@@ -917,7 +933,7 @@ useProductSeo({product, sku: category, httpStatus});
                           :alt="product.name"
                           :width="190"
                           :height="190"
-                          :radius="0"
+                          :radius="12"
                       />
                     </div>
                     <div class="product-hero__main">
@@ -1183,6 +1199,7 @@ useProductSeo({product, sku: category, httpStatus});
                       :show-feedback="false"
                       style="margin-bottom: 15px"
                   >
+                    <div class="buy-coupon-field">
                     <button
                         type="button"
                         class="buy-coupon-trigger"
@@ -1247,6 +1264,13 @@ useProductSeo({product, sku: category, httpStatus});
                         <van-icon name="arrow" />
                       </span>
                     </button>
+                    <common-product-coupon-claims
+                        v-if="!product.resellerSite && product.productId"
+                        :product-id="Number(product.productId)"
+                        variant="desktop"
+                        @claimed="onClaimableCouponClaimed"
+                    />
+                    </div>
                   </n-form-item>
                   <n-form-item
                       label="商品数量"
@@ -1345,7 +1369,7 @@ useProductSeo({product, sku: category, httpStatus});
                                 :alt="payment.name"
                                 :preview-disabled="true"
                             />
-                            <span style="margin-left: 8px; font-size: 17px">{{ payment.name }}</span>
+                            <span style="margin-left: 8px; font-size: 17px">{{ getPaymentName(payment.driver, payment.name, '支付方式') }}</span>
                           </div>
                         </common-check-item>
                       </n-col>
@@ -1363,13 +1387,16 @@ useProductSeo({product, sku: category, httpStatus});
                 <template #action>
                   <div class="footer-bar">
                     <div class="money">
+                      <div class="money-price">
+                        <span class="small">¥</span>
+                        <span class="amount">{{ finalPrice.toFixed(2) }}</span>
+                      </div>
                       <span v-if="couponDiscountAmount > 0" class="coupon-saved">
                         优惠券 -¥{{ couponDiscountAmount.toFixed(2) }}
                       </span>
-                      <span class="small">¥</span>
-                      <span style="font-size: 25px; font-weight: bold;">{{ finalPrice.toFixed(2) }}</span>
                     </div>
                     <n-button
+                        class="footer-submit"
                         icon-placement="left"
                         round
                         strong
@@ -1570,7 +1597,7 @@ useProductSeo({product, sku: category, httpStatus});
   display: flex;
   align-items: baseline;
   gap: 2px;
-  color: #d03050;
+  color: var(--bomaos-pc-price-color, var(--bomaos-danger));
   font-weight: 700;
 
   &__symbol {
@@ -1707,8 +1734,8 @@ useProductSeo({product, sku: category, httpStatus});
   align-items: flex-start;
   gap: 6px;
   margin-bottom: 16px;
-  padding: 10px 12px;
-  border-radius: 6px;
+  padding: 11px 14px;
+  border-radius: 12px;
   background: var(--bomaos-surface-soft);
   color: var(--bomaos-text-color-2);
   font-size: 12.5px;
@@ -1829,16 +1856,54 @@ useProductSeo({product, sku: category, httpStatus});
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
 
     .money {
-      font-size: 15px;
-      color: var(--red-bg);
-      line-height: 45px;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      color: var(--bomaos-pc-price-color, var(--bomaos-danger));
+      line-height: 1;
       font-weight: 600;
+    }
+
+    .money-price {
+      display: inline-flex;
+      align-items: baseline;
+      max-width: 100%;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
 
       .small {
         margin-right: 3px;
+        font-size: 15px;
       }
+
+      .amount {
+        font-size: 25px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+    }
+
+    .coupon-saved {
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      color: #ff4d5e;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.3;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .footer-submit {
+      flex: none;
     }
   }
 }
@@ -1893,14 +1958,14 @@ html.van-theme-dark .nav-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 8px 14px;
   font-size: 14px;
   line-height: 1.2;
   color: var(--bomaos-text-color-3, #414141);
   cursor: pointer;
   background: var(--bomaos-background-color, #fff);
   border: 1px solid var(--bomaos-gray-4, #dfdfdf);
-  border-radius: 6px;
+  border-radius: 10px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition: all 0.15s ease;
 
@@ -1943,6 +2008,18 @@ html.van-theme-dark .nav-item {
   width: 20px;
 }
 
+.buy-coupon-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+
+  :deep(.product-coupon-claims) {
+    margin-bottom: 0;
+  }
+}
+
 .buy-coupon-trigger {
   display: flex;
   align-items: center;
@@ -1950,8 +2027,8 @@ html.van-theme-dark .nav-item {
   box-sizing: border-box;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--bomaos-border-color);
-  border-radius: 10px;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: 12px;
   background: var(--bomaos-gray-1);
   color: var(--bomaos-text-color);
   font-family: inherit;
@@ -2018,13 +2095,6 @@ html.van-theme-dark .nav-item {
     font-size: 13px;
     font-weight: 500;
   }
-}
-
-.coupon-saved {
-  margin-right: 8px;
-  color: #ff4d5e;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .coupon-modal {

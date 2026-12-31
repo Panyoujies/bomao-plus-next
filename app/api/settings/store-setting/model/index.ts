@@ -53,8 +53,12 @@ export interface StoreSetting {
   // 首页轮播模式：0图片轮播，1文本公告
   homeCarouselMode?: number;
 
+  // 首页轮播图布局：0默认，1slide，2card
+  homeCarouselLayout?: number;
+
   // 前台商品列表样式：0列表，1宫格
   productListStyle?: number;
+
 
   // PC端前台容器宽度（px）
   pcContainerWidth?: number;

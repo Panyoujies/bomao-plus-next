@@ -11,7 +11,7 @@ const props = defineProps<{
   <div
       :style="{
         backgroundColor: 'var(--bomaos-background-color)',
-        borderRadius: '5px',
+        borderRadius: 'var(--bomaos-pc-card-radius, 16px)',
         height: height,
         padding: '20px 0',
         display: 'flex',

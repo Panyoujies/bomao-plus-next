@@ -127,16 +127,33 @@ const nextSlide = () => {
 
 /* Features section */
 .features-section {
+  padding: 38px 0 42px;
+  border-top: 1px solid color-mix(in srgb, var(--bomaos-text-color) 5%, transparent);
   background-color: var(--bomaos-background-color);
-  padding: 35px 0;
 }
 
 .reviews-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--bomaos-gray-8);
+  position: relative;
+  margin: 0 0 30px;
+  padding-bottom: 14px;
+  color: var(--bomaos-color-dark);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.3;
   text-align: center;
-  margin-bottom: 30px;
+  letter-spacing: 0.2px;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 32px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--bg-gradient-from), var(--bg-gradient-to));
+    transform: translateX(-50%);
+  }
 }
 
 .reviews-carousel {
@@ -155,13 +172,21 @@ const nextSlide = () => {
 }
 
 .review-card {
-  background-color: var(--bomaos-gray-2);
-  border: 1px solid var(--bomaos-gray-4);
-  border-radius: 8px;
-  padding: 20px;
-  height: 100%;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 20px;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: var(--bomaos-pc-card-radius, 16px);
+  background-color: var(--bomaos-background-color);
+  box-shadow: var(--bomaos-pc-card-shadow, 0 2px 10px rgba(0, 0, 0, 0.03));
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--bomaos-pc-card-shadow-hover, 0 12px 28px -16px rgba(15, 23, 42, 0.2));
+  }
 }
 
 .review-header {
@@ -176,11 +201,11 @@ const nextSlide = () => {
 }
 
 .user-avatar {
-  width: 50px;
-  height: 50px;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--bomaos-color-1);
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--bomaos-gray-3);
 }
 
 .user-details {
@@ -188,10 +213,10 @@ const nextSlide = () => {
 }
 
 .user-name {
-  font-size: 16px;
+  margin: 0 0 4px;
+  color: var(--bomaos-color-dark);
+  font-size: 15px;
   font-weight: 600;
-  color: var(--bomaos-gray-8);
-  margin: 0 0 5px;
 }
 
 .rating {
@@ -208,14 +233,14 @@ const nextSlide = () => {
 }
 
 .review-date {
+  color: var(--bomaos-text-color-2);
   font-size: 12px;
-  color: var(--bomaos-gray-6);
 }
 
 .review-comment {
+  color: var(--bomaos-text-color-2);
   font-size: 14px;
-  line-height: 1.6;
-  color: var(--bomaos-gray-7);
+  line-height: 1.7;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -249,7 +274,8 @@ const nextSlide = () => {
     margin: 0 4px;
 
     &.n-carousel__dot--active {
-      background-color: var(--bomaos-background-transparent-8) !important;
+      width: 24px;
+      background-color: var(--bomaos-color-primary) !important;
     }
   }
 }
@@ -266,27 +292,32 @@ const nextSlide = () => {
   transform: translateY(-50%);
   width: 40px;
   height: 40px;
-  background-color: var(--bomaos-background-color);
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: 50%;
+  background-color: var(--bomaos-background-color);
+  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.28);
   cursor: pointer;
   z-index: 10;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s ease;
-  
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+
   svg {
-    width: 20px;
-    height: 20px;
-    color: var(--bomaos-gray-7);
+    width: 19px;
+    height: 19px;
+    color: var(--bomaos-text-color-2);
   }
-  
+
   &:hover {
-    background-color: var(--bomaos-background-3);
-    
+    border-color: var(--bomaos-color-primary-border);
+    background-color: var(--bomaos-color-2);
+    transform: translateY(-50%) scale(1.04);
+
     svg {
-      color: var(--bomaos-white);
+      color: var(--bomaos-color-primary);
     }
   }
 }

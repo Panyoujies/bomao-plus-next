@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const route = useRoute();
 
+const isBlogActive = computed(
+  () => route.path === '/blog' || route.path.startsWith('/blog/')
+);
 const isOrdersActive = computed(
   () => route.path === '/user/orders' || route.path.startsWith('/user/orders/')
 );
@@ -9,11 +12,87 @@ const isUserActive = computed(
     !isOrdersActive.value &&
     (route.path === '/user' || route.path.startsWith('/user/'))
 );
+
+/** 当前选中的 tab 下标，用于滑动指示条 */
+const activeIndex = computed(() => {
+  if (isOrdersActive.value) {
+    return 2;
+  }
+  if (isUserActive.value) {
+    return 3;
+  }
+  if (isBlogActive.value) {
+    return 1;
+  }
+  if (route.path === '/' || route.path === '') {
+    return 0;
+  }
+  return -1;
+});
+
+const tabbarRef = ref<HTMLElement | null>(null);
+const itemEls: Array<HTMLElement | null> = [];
+const indicatorStyle = ref<Record<string, string>>({});
+const indicatorReady = ref(false);
+
+const setItemRef = (el: unknown, index: number) => {
+  const node = (el as { $el?: unknown } | null)?.$el ?? el;
+  itemEls[index] = node instanceof HTMLElement ? node : null;
+};
+
+/** 根据当前选中项位置更新滑动指示条 */
+const updateIndicator = async () => {
+  await nextTick();
+  const container = tabbarRef.value;
+  const index = activeIndex.value;
+  const item = index >= 0 ? itemEls[index] : null;
+  if (!container || !item) {
+    return;
+  }
+  const containerRect = container.getBoundingClientRect();
+  const itemRect = item.getBoundingClientRect();
+  indicatorStyle.value = {
+    width: `${itemRect.width}px`,
+    transform: `translate3d(${itemRect.left - containerRect.left}px, 0, 0)`
+  };
+};
+
+watch(
+  () => route.fullPath,
+  () => {
+    updateIndicator();
+  }
+);
+
+onMounted(() => {
+  updateIndicator().then(() => {
+    requestAnimationFrame(() => {
+      indicatorReady.value = true;
+    });
+  });
+  window.addEventListener('resize', updateIndicator);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateIndicator);
+});
 </script>
 
 <template>
-  <div class="bomaos-tabbar">
-    <nuxt-link to="/" class="bomaos-tabbar-item" exact-active-class="active">
+  <div ref="tabbarRef" class="bomaos-tabbar">
+    <span
+      class="bomaos-tabbar-indicator"
+      :class="{ 'is-ready': indicatorReady && activeIndex >= 0 }"
+      :style="indicatorStyle"
+      aria-hidden="true"
+    ></span>
+    <nuxt-link
+      to="/"
+      class="bomaos-tabbar-item"
+      exact-active-class="active"
+      aria-label="商品"
+      :ref="(el) => setItemRef(el, 0)"
+    >
       <div class="icon">
         <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="200" height="200">
           <path d="M660.010667 213.333333H363.946667a85.333333 85.333333 0 0 0-84.650667 74.752l-33.664 354.389334A42.666667 42.666667 0 0 1 160.426667 640c0-1.28 0.170667-3.882667 0.170666-3.882667l34.048-358.613333A170.666667 170.666667 0 0 1 364.032 128h295.978667a170.666667 170.666667 0 0 1 169.344 149.504l42.666666 426.666667A170.666667 170.666667 0 0 1 702.634667 896H321.365333a170.24 170.24 0 0 1-141.653333-75.52 42.666667 42.666667 0 0 1 32.426667-70.4c23.509333 0 37.333333 21.205333 37.333333 21.205333 15.061333 23.552 41.429333 39.381333 71.893333 39.381334h381.354667a85.333333 85.333333 0 0 0 84.650667-95.914667l-42.666667-426.666667A85.333333 85.333333 0 0 0 660.053333 213.333333zM426.666667 341.333333a42.666667 42.666667 0 0 0-85.333334 0v42.666667a170.666667 170.666667 0 0 0 341.333334 0V341.333333a42.666667 42.666667 0 1 0-85.333334 0v42.666667a85.333333 85.333333 0 1 1-170.666666 0V341.333333z" fill="currentColor"/>
@@ -21,7 +100,13 @@ const isUserActive = computed(
       </div>
       <span>商品</span>
     </nuxt-link>
-    <nuxt-link to="/blog" class="bomaos-tabbar-item" active-class="active">
+    <nuxt-link
+      to="/blog"
+      class="bomaos-tabbar-item"
+      active-class="active"
+      aria-label="帮助"
+      :ref="(el) => setItemRef(el, 1)"
+    >
       <div class="icon">
         <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="200" height="200">
           <path d="M512 170.666667a341.333333 341.333333 0 0 0-290.133333 521.216 42.666667 42.666667 0 0 1-72.533334 45.013333A424.874667 424.874667 0 0 1 85.333333 512C85.333333 276.352 276.352 85.333333 512 85.333333s426.666667 191.018667 426.666667 426.666667-191.018667 426.666667-426.666667 426.666667a424.874667 424.874667 0 0 1-234.666667-70.314667 42.666667 42.666667 0 1 1 46.933334-71.210667A341.333333 341.333333 0 1 0 512 170.666667z m0 213.333333c-20.821333 0-42.666667 19.029333-42.666667 48.768a42.666667 42.666667 0 0 1-85.333333 0C384 361.514667 438.613333 298.666667 512 298.666667s128 62.848 128 134.101333c0 33.28-11.648 64.213333-31.36 87.978667a682.666667 682.666667 0 0 1-17.664 20.138666l-4.266667 4.693334c-7.04 7.936-13.141333 14.933333-18.346666 21.888-10.666667 14.293333-13.696 23.338667-13.696 29.866666a42.666667 42.666667 0 1 1-85.333334 0c0-33.877333 15.957333-61.226667 30.72-80.938666 7.552-10.112 15.786667-19.498667 23.082667-27.733334l5.034667-5.546666c5.546667-6.186667 10.325333-11.52 14.805333-16.896 7.082667-8.533333 11.690667-20.181333 11.690667-33.450667C554.666667 403.029333 532.821333 384 512 384z m0 298.666667a42.666667 42.666667 0 1 0 0 85.333333 42.666667 42.666667 0 0 0 0-85.333333z" fill="currentColor"/>
@@ -29,7 +114,13 @@ const isUserActive = computed(
       </div>
       <span>帮助</span>
     </nuxt-link>
-    <nuxt-link to="/user/orders" class="bomaos-tabbar-item" :class="{ active: isOrdersActive }">
+    <nuxt-link
+      to="/user/orders"
+      class="bomaos-tabbar-item"
+      :class="{ active: isOrdersActive }"
+      aria-label="订单"
+      :ref="(el) => setItemRef(el, 2)"
+    >
       <div class="icon">
         <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="200" height="200">
           <path d="M664.1664 920.1664H362.8544a233.216 233.216 0 0 1-232.96-232.96V331.6736a233.216 233.216 0 0 1 232.96-232.96h301.312a233.216 233.216 0 0 1 232.96 232.96v355.5328a233.216 233.216 0 0 1-232.96 232.96zM362.8544 170.3936a161.4336 161.4336 0 0 0-161.28 161.28v355.5328a161.4336 161.4336 0 0 0 161.28 161.28h301.312a161.4336 161.4336 0 0 0 161.28-161.28V331.6736a161.4336 161.4336 0 0 0-161.28-161.28z" fill="currentColor"/>
@@ -38,7 +129,13 @@ const isUserActive = computed(
       </div>
       <span>订单</span>
     </nuxt-link>
-    <nuxt-link to="/user" class="bomaos-tabbar-item" :class="{ active: isUserActive }">
+    <nuxt-link
+      to="/user"
+      class="bomaos-tabbar-item"
+      :class="{ active: isUserActive }"
+      aria-label="我的"
+      :ref="(el) => setItemRef(el, 3)"
+    >
       <div class="icon">
         <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="200" height="200">
           <path d="M853.333333 896a42.666667 42.666667 0 0 1-42.666666-42.666667 298.666667 298.666667 0 0 0-6.186667-60.16 289.066667 289.066667 0 0 0-17.28-56.106666 292.266667 292.266667 0 0 0-27.52-50.773334 313.386667 313.386667 0 0 0-36.48-44.16 301.653333 301.653333 0 0 0-44.16-36.48 42.666667 42.666667 0 1 1 47.573333-70.613333 375.253333 375.253333 0 0 1 56.96 46.72 395.52 395.52 0 0 1 46.72 56.746667A379.733333 379.733333 0 0 1 865.706667 704 386.773333 386.773333 0 0 1 896 853.333333a42.666667 42.666667 0 0 1-42.666667 42.666667zM741.973333 272.64a228.48 228.48 0 0 0-13.866666-43.946667 225.28 225.28 0 0 0-21.333334-39.893333 236.16 236.16 0 0 0-28.586666-34.773333 234.666667 234.666667 0 0 0-34.773334-28.586667 234.666667 234.666667 0 0 0-178.346666-35.413333 240.213333 240.213333 0 0 0-84.053334 35.413333 234.666667 234.666667 0 0 0-34.773333 28.586667 236.16 236.16 0 0 0-28.586667 34.773333 241.28 241.28 0 0 0-21.333333 39.893333 243.84 243.84 0 0 0-13.653333 43.946667 241.28 241.28 0 0 0 0 94.72 228.48 228.48 0 0 0 13.866666 43.946667 225.28 225.28 0 0 0 21.333334 39.893333 42.666667 42.666667 0 0 0 70.826666-47.786667 131.84 131.84 0 0 1-13.866666-25.173333 149.333333 149.333333 0 0 1-8.746667-28.16 152.96 152.96 0 0 1 0-60.16 141.653333 141.653333 0 0 1 8.746667-27.946667 138.24 138.24 0 0 1 13.653333-25.386666 166.186667 166.186667 0 0 1 18.346667-21.333334 151.253333 151.253333 0 0 1 21.333333-18.346666 138.24 138.24 0 0 1 25.386667-13.653334 141.653333 141.653333 0 0 1 27.946666-8.746666 149.333333 149.333333 0 0 1 60.16 0 141.653333 141.653333 0 0 1 27.946667 8.746666 138.24 138.24 0 0 1 25.386667 13.653334 147.84 147.84 0 0 1 40.32 40.533333 131.84 131.84 0 0 1 13.866666 25.173333 149.333333 149.333333 0 0 1 8.746667 28.16 152.96 152.96 0 0 1 0 60.16 141.653333 141.653333 0 0 1-8.746667 27.946667 138.24 138.24 0 0 1-13.653333 25.386667A166.186667 166.186667 0 0 1 618.666667 426.666667a151.253333 151.253333 0 0 1-21.333334 18.346666 138.24 138.24 0 0 1-25.386666 13.653334 141.653333 141.653333 0 0 1-27.946667 8.746666A156.373333 156.373333 0 0 1 512 469.333333a386.773333 386.773333 0 0 0-149.333333 30.293334 384 384 0 0 0-64 35.413333 375.253333 375.253333 0 0 0-56.96 46.72 395.52 395.52 0 0 0-46.72 56.746667A379.733333 379.733333 0 0 0 158.293333 704 386.773333 386.773333 0 0 0 128 853.333333a42.666667 42.666667 0 0 0 85.333333 0 298.666667 298.666667 0 0 1 6.186667-60.16 289.066667 289.066667 0 0 1 17.28-56.106666 292.266667 292.266667 0 0 1 27.52-50.773334 313.386667 313.386667 0 0 1 36.48-44.16 301.653333 301.653333 0 0 1 44.16-36.48 292.266667 292.266667 0 0 1 50.773333-27.52 305.28 305.28 0 0 1 56.106667-17.493333A314.453333 314.453333 0 0 1 512 554.666667a248.746667 248.746667 0 0 0 47.146667-4.693334 240.213333 240.213333 0 0 0 84.053333-35.413333 234.666667 234.666667 0 0 0 34.773333-28.586667 236.16 236.16 0 0 0 28.586667-34.773333 241.28 241.28 0 0 0 21.333333-39.893333 243.84 243.84 0 0 0 13.653334-43.946667 241.28 241.28 0 0 0 0-94.72z" fill="currentColor"/>
@@ -51,32 +148,77 @@ const isUserActive = computed(
 
 <style scoped lang="less">
 .bomaos-tabbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-around;
-  height: 70px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 64px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--bomaos-text-color) 10%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bomaos-background-color) 70%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(200%);
+  backdrop-filter: blur(8px) saturate(200%);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.05);
+
+  .bomaos-tabbar-indicator {
+    position: absolute;
+    top: 7px;
+    left: 0;
+    z-index: 0;
+    height: 48px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bomaos-color-primary) 10%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform;
+    transition:
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+
+    &.is-ready {
+      opacity: 1;
+    }
+  }
 
   .bomaos-tabbar-item {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    color: var(--bomaos-text-color-2);
+    justify-content: center;
+    gap: 2px;
+    width: 72px;
+    height: 48px;
+    border-radius: 999px;
+    color: var(--bomaos-text-color);
     text-decoration: none;
+    transition: color 0.24s ease;
 
     &.active {
       color: var(--bomaos-color-primary);
     }
 
     .icon {
-      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
       svg {
-        width: 1.5em;
-        height: 1.5em;
+        width: 1em;
+        height: 1em;
       }
     }
 
     span {
-      font-size: 12px;
+      font-size: 11px;
+      line-height: 1.2;
+      white-space: nowrap;
     }
   }
 }

@@ -36,7 +36,7 @@ await useAsyncData("read_hot_product", async () => getHotPosts()).then((d) => {
                 :height="50"
                 round
                 fit="cover"
-                style="border-radius: 5px"
+                style="border-radius: 10px"
                 :icon-size="18"
                 :src="item.coverImage as string"
                 :lazy-load="true"
@@ -60,7 +60,7 @@ await useAsyncData("read_hot_product", async () => getHotPosts()).then((d) => {
                 <n-divider vertical />
                 <div class="action">
                   <span>价格: </span>
-                  <span style="margin-left: 5px; color: var(--bomaos-color-danger); font-weight: bold">{{ item.price }}</span>
+                  <span style="margin-left: 5px; color: var(--bomaos-pc-price-color, var(--bomaos-danger)); font-weight: bold">{{ item.price }}</span>
                 </div>
               </n-space>
             </div>
@@ -82,33 +82,20 @@ await useAsyncData("read_hot_product", async () => getHotPosts()).then((d) => {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 15px 20px;
+  margin: 2px 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
   color: var(--bomaos-color-dark);
-  border-bottom: var(--bomaos-border-color);
-
-  &:nth-last-child(1) {
-    border-bottom: 0px solid transparent;
-  }
+  transition: background-color 0.18s ease, color 0.18s ease;
 
   &:hover {
-    background-color: #f5f5f561;
+    background-color: var(--bomaos-hover-color);
   }
 
   &.active {
-    background-color: #f5f5f561;
-    color: var(--bomaos-color-primary); /* 激活项的样式 */
-
-    &:before {
-      transition: top 0.3s ease-in-out;
-      position: absolute;
-      left: 1px;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      height: 50%;
-      border-inline-start: 3px solid var(--bomaos-color-primary);
-      border-radius: 999px;
-      content: " ";
-    }
+    background-color: var(--bomaos-color-2);
+    color: var(--bomaos-color-primary);
   }
 
   &.disabled {
@@ -116,7 +103,7 @@ await useAsyncData("read_hot_product", async () => getHotPosts()).then((d) => {
   }
 
   .cover {
-    width: 50px;
+    width: 54px;
     display: flex;
     align-items: center;
   }
@@ -125,6 +112,7 @@ await useAsyncData("read_hot_product", async () => getHotPosts()).then((d) => {
     margin-left: 10px;
     display: flex;
     width: 100%;
+    min-width: 0;
     flex-direction: column;
     justify-content: center;
   }
@@ -143,17 +131,5 @@ await useAsyncData("read_hot_product", async () => getHotPosts()).then((d) => {
   }
 }
 
-/* 深色主题下分类/价格项：去掉浅灰选中底，改为品牌色薄底 + 提亮文字 */
-html.van-theme-dark .nav-item {
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.06);
-  }
 
-  &.active {
-    background-color: rgba(64, 158, 255, 0.18);
-    background-color: color-mix(in srgb, var(--bomaos-color-primary) 18%, transparent);
-    color: #f7b1b1;
-    color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
-  }
-}
 </style>

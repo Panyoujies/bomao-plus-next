@@ -6,7 +6,7 @@ import {createRechargeRecord} from "~/api/income/recharge-record";
 import {useSettingStore} from "~/store/useSettingStore";
 import type {StoreSetting} from "~/api/settings/store-setting/model";
 import type {PaymentResult} from "~/api/income/orders/model";
-import {getNameAndColor} from "~/utils/common-util";
+import {getNameAndColor, getPaymentName} from "~/utils/common-util";
 
 const { $isMobile, $isDesktop, $isTablet } = useNuxtApp();
 
@@ -177,7 +177,11 @@ const onSubmit = async () => {
     setTimeout(() => {
       submitLoading.value = false;
       updateVisible(false);
-      emit('done', d as PaymentResult);
+      const result = d as PaymentResult;
+      emit('done', {
+        ...result,
+        paymentName: result.paymentName || payment.value?.name || undefined
+      });
     }, 800);
   } catch (error: any) {
     closeToast();
@@ -281,7 +285,7 @@ watch(() => props.visible, (visible) => {
                       :alt="item.name || ''"
                   />
                 </span>
-                <span class="payment-card__name">{{ item.name }}</span>
+                <span class="payment-card__name">{{ getPaymentName(item.driver, item.name, '支付方式') }}</span>
                 <span v-if="paymentActiveType == item.id" class="payment-card__check" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor"
                        stroke-width="3" stroke-linecap="round" stroke-linejoin="round">

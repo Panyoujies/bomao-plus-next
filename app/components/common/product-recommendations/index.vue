@@ -29,8 +29,14 @@ const props = withDefaults(
       classifyId?: number;
       limit?: number;
       compact?: boolean;
+      hot?: boolean;
+      title?: string;
     }>(),
-    {limit: 4, compact: false}
+    {limit: 4, compact: false, hot: false}
+);
+
+const displayTitle = computed(() =>
+    props.title || (props.hot ? '热门推荐' : '相关推荐')
 );
 
 /**
@@ -38,15 +44,12 @@ const props = withDefaults(
  * 首屏通过 useAsyncData 输出，保证推荐区也支持 SSR。
  */
 const loadRecommendations = async (): Promise<RecommendationItem[]> => {
-  if (!props.productId) {
-    return [];
-  }
   const limit = Math.max(1, props.limit);
   const result: RecommendationItem[] = [];
   const seen = new Set<number>();
 
   const push = (source?: RecommendationSource | null) => {
-    if (!source?.productId || source.productId === props.productId) {
+    if (!source?.productId || (props.productId && source.productId === props.productId)) {
       return;
     }
     const uniqueLink = source.uniqueLink?.trim();
@@ -56,6 +59,20 @@ const loadRecommendations = async (): Promise<RecommendationItem[]> => {
     seen.add(source.productId);
     result.push({...source, uniqueLink});
   };
+
+  if (props.hot) {
+    try {
+      const hot = await nuxtApp.runWithContext(() => getHotPosts());
+      (hot as Product[]).forEach((item) => push(item));
+    } catch {
+      // 推荐不是核心数据，失败时不影响页面
+    }
+    return result.slice(0, limit);
+  }
+
+  if (!props.productId) {
+    return [];
+  }
 
   if (props.classifyId) {
     try {
@@ -84,7 +101,7 @@ const loadRecommendations = async (): Promise<RecommendationItem[]> => {
 };
 
 const {data: recommendationData} = await useAsyncData(
-    `product_recommendations_${props.productId ?? 0}_${props.classifyId ?? 0}`,
+    `product_recommendations_${props.hot ? 'hot' : 'related'}_${props.productId ?? 0}_${props.classifyId ?? 0}`,
     loadRecommendations,
     {default: () => []}
 );
@@ -95,7 +112,7 @@ const recommendations = computed(() => recommendationData.value ?? []);
 <template>
   <n-card
       v-if="recommendations.length"
-      title="相关推荐"
+      :title="displayTitle"
       :bordered="false"
       :segmented="{content: true}"
       :header-style="{padding: '13px 20px'}"
@@ -157,8 +174,8 @@ const recommendations = computed(() => recommendationData.value ?? []);
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: 14px;
   background: var(--bomaos-background-color);
   color: inherit;
   text-decoration: none;
@@ -166,11 +183,11 @@ const recommendations = computed(() => recommendationData.value ?? []);
 
   &:hover {
     transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--bomaos-color-primary) 28%, transparent);
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--bomaos-color-primary) 12%, transparent);
+    border-color: color-mix(in srgb, var(--bomaos-color-primary) 32%, transparent);
+    box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--bomaos-color-primary) 35%, transparent);
 
     img {
-      transform: scale(1.03);
+      transform: scale(1.04);
     }
   }
 
@@ -181,7 +198,7 @@ const recommendations = computed(() => recommendationData.value ?? []);
     height: 150px;
     padding: 12px;
     box-sizing: border-box;
-    background: var(--bomaos-surface-soft);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bomaos-color-primary) 4%, var(--bomaos-background-color)), var(--bomaos-background-color));
 
     img {
       display: block;
@@ -229,7 +246,7 @@ const recommendations = computed(() => recommendationData.value ?? []);
   }
 
   &__price {
-    color: var(--bomaos-color-danger);
+    color: var(--bomaos-pc-price-color, var(--bomaos-danger));
     font-size: 18px;
     font-weight: 700;
     line-height: 1.2;

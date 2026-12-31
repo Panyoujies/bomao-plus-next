@@ -251,9 +251,9 @@ const productLink = (product: ProductDto) =>
             content: true,
             footer: 'soft'
           }"
-          :header-style="{ padding: '20px' }"
+          :header-style="{ padding: '16px' }"
           :content-style="{ padding: 0 }"
-          style="max-height: calc(100vh - 114px);"
+          style="max-height: calc(100vh - 100px);"
       >
         <template #header>
           <n-form size="large" style="min-width: 100%;">
@@ -292,13 +292,13 @@ const productLink = (product: ProductDto) =>
                 </span>
               </div>
               <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center' }">
+                <div class="nav-cell__name">
                   <n-ellipsis :line-clamp="1" :tooltip="false">
                     全部商品
                   </n-ellipsis>
                 </div>
                 <div>
-                  <n-tag :bordered="true" size="small" type="success">
+                  <n-tag :bordered="false" size="small" class="category-count">
                     {{ allCount }} 个商品
                   </n-tag>
                 </div>
@@ -342,13 +342,13 @@ const productLink = (product: ProductDto) =>
                 </span>
               </div>
               <div class="nav-cell__title">
-                <div :style="{ fontSize: '16px', fontWeight: '500', display: 'flex', alignItems: 'center' }">
+                <div class="nav-cell__name">
                   <n-ellipsis :line-clamp="1" :tooltip="false">
                     {{ item.name }}
                   </n-ellipsis>
                 </div>
                 <div>
-                  <n-tag :bordered="true" size="small" type="success">
+                  <n-tag :bordered="false" size="small" class="category-count">
                     {{ item.productCount ?? 0 }} 个商品
                   </n-tag>
                 </div>
@@ -485,7 +485,7 @@ const productLink = (product: ProductDto) =>
 <style scoped lang="less">
 .product-grid-shell {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
   box-sizing: border-box;
@@ -494,18 +494,37 @@ const productLink = (product: ProductDto) =>
 /* 左侧分类 */
 .product-sidebar {
   position: sticky;
-  top: 84px;
+  top: 88px;
   box-sizing: border-box;
   min-width: 0;
+
+  :deep(.n-input) {
+    --n-border-radius: 12px;
+    --n-color: var(--bomaos-gray-1);
+    --n-color-focus: var(--bomaos-background-color);
+  }
+
+  :deep(.category-count) {
+    --n-color: var(--bomaos-gray-2);
+    --n-text-color: var(--bomaos-text-color-2);
+    --n-border: none;
+    flex: none;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 20px;
+  }
 }
 
 .home-category-list {
   position: relative;
+  padding: 6px 0 8px;
 }
 
 .nav-active-indicator {
   position: absolute;
-  left: 11px;
+  left: 13px;
   width: 0;
   height: 12px;
   border-inline-start: 3px solid var(--bomaos-color-primary);
@@ -518,61 +537,60 @@ const productLink = (product: ProductDto) =>
       opacity 0.2s ease;
 }
 
-html.van-theme-dark .nav-active-indicator {
-  border-inline-start-color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
-}
-
 .nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  cursor: pointer;
-  padding: 15px 20px;
+  margin: 2px 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
   color: var(--bomaos-color-dark);
-  border-bottom: var(--bomaos-border-color);
-
-  &:nth-last-child(1) {
-    border-bottom: 0 solid transparent;
-  }
-
-  &:hover,
-  &.active {
-    transition: background-color 0.3s, color 0.3s;
-  }
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
 
   &:hover {
-    background-color: #f5f5f561;
+    background-color: var(--bomaos-hover-color);
   }
 
   &.active {
-    background-color: #f5f5f561;
+    background-color: var(--bomaos-color-2);
     color: var(--bomaos-color-primary);
+
+    .nav-cell__name {
+      font-weight: 600;
+    }
+
+    .cover-icon {
+      background: var(--bomaos-color-1);
+      color: var(--bomaos-color-primary);
+    }
   }
 
   .cover {
     display: flex;
     flex: none;
     align-items: center;
-    width: 25px;
+    width: 28px;
   }
 
   .nav-cell__title {
-    margin-left: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     width: 100%;
     min-width: 0;
+    margin-left: 9px;
+  }
 
-    > div:first-child {
-      flex: 1;
-      min-width: 0;
-    }
-
-    > div:last-child {
-      flex: none;
-    }
+  .nav-cell__name {
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
   }
 }
 
@@ -580,11 +598,12 @@ html.van-theme-dark .nav-active-indicator {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 25px;
-  height: 25px;
-  border-radius: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
   background: color-mix(in srgb, var(--bomaos-color-primary) 10%, transparent);
   color: var(--bomaos-color-primary);
+  transition: background-color 0.18s ease, color 0.18s ease;
 
   svg {
     width: 15px;
@@ -610,18 +629,23 @@ html.van-theme-dark .nav-active-indicator {
 }
 
 .product-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border-radius: 5px;
-  background: #fff;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: var(--bomaos-pc-card-radius, 16px);
+  background: var(--bomaos-background-color);
+  box-shadow: var(--bomaos-pc-card-shadow, 0 2px 10px rgba(0, 0, 0, 0.03));
   color: inherit;
   text-decoration: none;
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 
   &:hover {
     transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--bomaos-color-primary) 30%, var(--bomaos-gray-4));
+    box-shadow: var(--bomaos-pc-card-shadow-hover, 0 12px 28px -16px rgba(15, 23, 42, 0.22));
 
     .product-card__hero img {
       transform: translateY(-2px) scale(1.04);
@@ -629,11 +653,11 @@ html.van-theme-dark .nav-active-indicator {
 
     .product-card__buy {
       background: linear-gradient(
-          180deg,
+          135deg,
           color-mix(in srgb, var(--bomaos-color-primary) 90%, #ffffff),
-          color-mix(in srgb, var(--bomaos-color-primary) 86%, #000000)
+          var(--bg-gradient-to, var(--bomaos-color-primary))
       );
-      box-shadow: 0 8px 18px color-mix(in srgb, var(--bomaos-color-primary) 36%, transparent);
+      box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--bomaos-color-primary) 55%, transparent);
     }
   }
 }
@@ -644,15 +668,19 @@ html.van-theme-dark .nav-active-indicator {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 160px;
-  padding: 16px 24px;
+  height: 166px;
+  padding: 18px 24px;
+  border-bottom: 1px solid color-mix(in srgb, var(--bomaos-text-color) 5%, transparent);
+  background:
+      radial-gradient(80% 80% at 50% 28%, color-mix(in srgb, var(--bomaos-color-primary) 8%, transparent), transparent 70%),
+      linear-gradient(180deg, color-mix(in srgb, var(--bomaos-color-primary) 3%, var(--bomaos-background-color)), var(--bomaos-background-color));
 
   img {
     display: block;
     max-width: 78%;
-    max-height: 122px;
+    max-height: 124px;
     object-fit: contain;
-    filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--bomaos-color-primary) 18%, transparent));
+    filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--bomaos-color-primary) 16%, transparent));
     transition: transform 0.25s ease;
   }
 }
@@ -678,8 +706,8 @@ html.van-theme-dark .nav-active-indicator {
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  padding: 14px 14px 18px;
-  background: #fff;
+  padding: 15px 16px 18px;
+  background: transparent;
   text-align: center;
 }
 
@@ -687,10 +715,10 @@ html.van-theme-dark .nav-active-indicator {
   width: 100%;
   margin: 0 0 6px;
   overflow: hidden;
-  color: #1f2a44;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.4;
+  color: var(--bomaos-color-dark);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -698,9 +726,9 @@ html.van-theme-dark .nav-active-indicator {
 .product-card__desc {
   width: 100%;
   min-height: 18px;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   overflow: hidden;
-  color: #8a96ad;
+  color: var(--bomaos-text-color-2);
   font-size: 12.5px;
   line-height: 1.5;
   white-space: nowrap;
@@ -711,8 +739,8 @@ html.van-theme-dark .nav-active-indicator {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  margin: auto 0 10px;
-  color: var(--bomaos-color-danger);
+  margin: auto 0 12px;
+  color: var(--bomaos-pc-price-color, var(--bomaos-color-danger));
   font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -727,7 +755,7 @@ html.van-theme-dark .nav-active-indicator {
 
 .product-card__suffix {
   margin-left: 3px;
-  color: color-mix(in srgb, var(--bomaos-color-danger) 58%, #ffffff);
+  color: color-mix(in srgb, var(--bomaos-pc-price-color, var(--bomaos-danger)) 62%, var(--bomaos-text-color-2));
   font-size: 11.5px;
   font-weight: 500;
 }
@@ -737,21 +765,21 @@ html.van-theme-dark .nav-active-indicator {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 118px;
-  height: 34px;
+  min-width: 112px;
+  height: 36px;
   padding: 0 22px;
   border-radius: 999px;
   background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--bomaos-color-primary) 82%, #ffffff) 0%,
-      var(--bomaos-color-primary) 100%
+      135deg,
+      var(--bg-gradient-from, var(--bomaos-color-primary)) 0%,
+      var(--bg-gradient-to, var(--bomaos-color-primary)) 100%
   );
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--bomaos-color-primary) 28%, transparent);
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--bomaos-color-primary) 50%, transparent);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.5px;
-  transition: background 0.2s, box-shadow 0.2s;
+  letter-spacing: 0.4px;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
 /* 分页 */
@@ -768,13 +796,13 @@ html.van-theme-dark .nav-active-indicator {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 1px solid #e6e8ee;
-  border-radius: 6px;
-  background: #fff;
-  color: #5b6b86;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: 10px;
+  background: var(--bomaos-background-color);
+  color: var(--bomaos-text-color-2);
   font-size: 13px;
   cursor: pointer;
   transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
@@ -786,8 +814,8 @@ html.van-theme-dark .nav-active-indicator {
 
   &.active {
     border-color: var(--bomaos-color-primary);
-    background: var(--bomaos-color-primary);
-    box-shadow: 0 6px 14px color-mix(in srgb, var(--bomaos-color-primary) 28%, transparent);
+    background: linear-gradient(135deg, var(--bg-gradient-from, var(--bomaos-color-primary)), var(--bg-gradient-to, var(--bomaos-color-primary)));
+    box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--bomaos-color-primary) 70%, transparent);
     color: #fff;
   }
 
@@ -807,7 +835,7 @@ html.van-theme-dark .nav-active-indicator {
   align-items: center;
   justify-content: center;
   width: 24px;
-  color: #94a2b8;
+  color: var(--bomaos-text-color-2);
   font-size: 13px;
   user-select: none;
 }
@@ -819,16 +847,17 @@ html.van-theme-dark .nav-active-indicator {
   align-items: center;
   justify-content: center;
   min-height: 420px;
-  border: 1px dashed color-mix(in srgb, var(--bomaos-color-primary) 24%, #dfe3ea);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
-  color: #94a0b6;
+  border: 1px dashed color-mix(in srgb, var(--bomaos-color-primary) 28%, var(--bomaos-gray-4));
+  border-radius: var(--bomaos-pc-card-radius, 16px);
+  background: var(--bomaos-background-color);
+  box-shadow: var(--bomaos-pc-card-shadow, 0 2px 10px rgba(0, 0, 0, 0.03));
+  color: var(--bomaos-text-color-2);
 
   svg {
     width: 64px;
     height: 64px;
     margin-bottom: 10px;
-    color: color-mix(in srgb, var(--bomaos-color-primary) 45%, #b7c1d1);
+    color: color-mix(in srgb, var(--bomaos-color-primary) 45%, var(--bomaos-text-color-2));
   }
 
   p {
@@ -843,7 +872,7 @@ html.van-theme-dark .nav-active-indicator {
 
   &:hover {
     transform: none;
-    box-shadow: 0 6px 20px rgba(30, 40, 60, 0.045);
+    box-shadow: var(--bomaos-pc-card-shadow, 0 2px 10px rgba(0, 0, 0, 0.03));
   }
 }
 
@@ -854,9 +883,9 @@ html.van-theme-dark .nav-active-indicator {
   border-radius: 8px;
   background: linear-gradient(
       90deg,
-      color-mix(in srgb, var(--bomaos-color-primary) 4%, #f4f5f7) 25%,
-      color-mix(in srgb, var(--bomaos-color-primary) 9%, #eceef1) 37%,
-      color-mix(in srgb, var(--bomaos-color-primary) 4%, #f4f5f7) 63%
+      color-mix(in srgb, var(--bomaos-color-primary) 4%, var(--bomaos-gray-1)) 25%,
+      color-mix(in srgb, var(--bomaos-color-primary) 9%, var(--bomaos-gray-2)) 37%,
+      color-mix(in srgb, var(--bomaos-color-primary) 4%, var(--bomaos-gray-1)) 63%
   );
   background-size: 400% 100%;
   animation: grid-shimmer 1.4s ease infinite;
@@ -886,8 +915,8 @@ html.van-theme-dark .nav-active-indicator {
 }
 
 .skeleton-button {
-  width: 118px;
-  height: 34px;
+  width: 112px;
+  height: 36px;
   border-radius: 999px;
 }
 
@@ -903,7 +932,7 @@ html.van-theme-dark .nav-active-indicator {
 /* 响应式 */
 @media (max-width: 1120px) {
   .product-grid-shell {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 236px minmax(0, 1fr);
     gap: 14px;
   }
 
@@ -912,7 +941,7 @@ html.van-theme-dark .nav-active-indicator {
   }
 
   .product-card__hero {
-    height: 148px;
+    height: 150px;
   }
 }
 
@@ -938,70 +967,5 @@ html.van-theme-dark .nav-active-indicator {
   .product-cards {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-:global(html.van-theme-dark .product-card) {
-  background: #2b2b2b;
-}
-
-:global(html.van-theme-dark .product-sidebar .nav-item:hover) {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-:global(html.van-theme-dark .product-sidebar .nav-item.active) {
-  background: color-mix(in srgb, var(--bomaos-background) 18%, transparent);
-  color: color-mix(in srgb, var(--bomaos-background) 60%, #ffffff);
-}
-
-:global(html.van-theme-dark .cover-icon) {
-  background: color-mix(in srgb, var(--bomaos-color-primary) 18%, transparent);
-  color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
-}
-
-:global(html.van-theme-dark .product-card__body) {
-  background: #2b2b2b;
-}
-
-:global(html.van-theme-dark .product-card__name) {
-  color: #eef1f5;
-}
-
-:global(html.van-theme-dark .product-card__desc) {
-  color: #9aa5b5;
-}
-
-:global(html.van-theme-dark .page-btn) {
-  border-color: #3a414d;
-  background: #23262c;
-  color: #aeb8c6;
-}
-
-:global(html.van-theme-dark .page-btn:hover:not(:disabled)) {
-  border-color: var(--bomaos-color-primary);
-  color: var(--bomaos-color-primary);
-}
-
-:global(html.van-theme-dark .page-btn.active) {
-  border-color: var(--bomaos-color-primary);
-  background: var(--bomaos-color-primary);
-  color: #fff;
-}
-
-:global(html.van-theme-dark .product-empty) {
-  border-color: color-mix(in srgb, var(--bomaos-color-primary) 30%, #3a414d);
-  background: rgba(35, 38, 44, 0.72);
-  color: #8b97a8;
-}
-
-:global(html.van-theme-dark .skeleton-hero),
-:global(html.van-theme-dark .skeleton-line),
-:global(html.van-theme-dark .skeleton-button) {
-  background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--bomaos-color-primary) 6%, #262a31) 25%,
-      color-mix(in srgb, var(--bomaos-color-primary) 12%, #2e333b) 37%,
-      color-mix(in srgb, var(--bomaos-color-primary) 6%, #262a31) 63%
-  );
-  background-size: 400% 100%;
 }
 </style>

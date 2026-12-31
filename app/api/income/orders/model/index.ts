@@ -22,6 +22,9 @@ export interface Order {
   // 支付类型
   paymentType?: string;
 
+  // 支付渠道配置名称
+  paymentName?: string;
+
   // 买家IP
   buyerIp?: string;
 
@@ -135,6 +138,9 @@ export interface OrdersDto {
   // 支付类型
   paymentType?: string;
 
+  // 支付渠道配置名称
+  paymentName?: string;
+
   // 流水号
   serialNumber?: string;
 
@@ -232,6 +238,9 @@ export interface OrderParam extends PageParam {
   // 支付类型
   paymentType?: string;
 
+  // 支付渠道配置名称
+  paymentName?: string;
+
   // 会员ID
   memberId?: number;
 
@@ -248,6 +257,9 @@ export interface PaymentResult {
   totalAmount?: number;
 
   paymentType?: string;
+
+  // 支付渠道配置名称
+  paymentName?: string;
 
   paymentMsg?: string;
 

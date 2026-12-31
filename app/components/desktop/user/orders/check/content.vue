@@ -13,6 +13,9 @@ const props = defineProps<{
 /** 是否实物订单 */
 const isPhysical = computed(() => props.data?.shippingType === 2);
 
+/** 是否有卡密使用说明 */
+const hasInstructions = computed(() => Boolean(props.data?.instructions?.trim()));
+
 /** 卡密列表：每行一条卡密 */
 const cardSecretList = computed(() =>
   String(props.data?.cardSecretInfo ?? '')
@@ -190,12 +193,14 @@ const onDownloadCardKey = () => {
       </n-button>
     </div>
   </template>
-  <n-divider>
-    详细阅读如下使用说明
-  </n-divider>
-  <n-scrollbar style="max-height: 260px">
-    <common-view-md :content="data?.instructions as string" />
-  </n-scrollbar>
+  <template v-if="hasInstructions">
+    <n-divider>
+      详细阅读如下使用说明
+    </n-divider>
+    <n-scrollbar style="max-height: 260px">
+      <common-view-md :content="data?.instructions as string" />
+    </n-scrollbar>
+  </template>
 </template>
 
 <style scoped lang="less">

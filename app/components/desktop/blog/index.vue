@@ -122,7 +122,7 @@ useHead({
                       :height="25"
                       round
                       fit="cover"
-                      style="border-radius: 5px"
+                      style="border-radius: 8px"
                       :icon-size="12"
                       :src="item.cover as string"
                       :lazy-load="true"
@@ -139,7 +139,7 @@ useHead({
                     </n-ellipsis>
                   </div>
                   <div>
-                    <n-tag :bordered="true" size="small" type="success">
+                    <n-tag :bordered="false" size="small" class="article-count">
                       {{ item.articleCount }} 个文章
                     </n-tag>
                   </div>
@@ -147,7 +147,6 @@ useHead({
               </div>
             </div>
           </n-card>
-          <desktop-common-hot-post/>
         </n-col>
         <n-col :span="17">
 
@@ -165,7 +164,7 @@ useHead({
               :content-style="{padding: 0}"
           >
             <template #header-extra>
-              <n-tag :bordered="true" size="small" type="success">
+              <n-tag :bordered="false" size="small" class="article-count">
                 文章数量: {{ categoryArticleDto.articleCount }}
               </n-tag>
             </template>
@@ -176,11 +175,20 @@ useHead({
           </n-card>
         </n-col>
       </n-row>
+      <common-product-recommendations
+          hot
+          title="热门推荐"
+          class="blog-recommendations"
+      />
     </div>
   </div>
 </template>
 
 <style scoped lang="less">
+.blog-recommendations {
+  margin-top: 15px;
+}
+
 :deep(.n-card) {
   margin-bottom: 15px;
 
@@ -192,11 +200,12 @@ useHead({
 /* 快捷导航 */
 .blog-category-list {
   position: relative;
+  padding: 6px 0 8px;
 }
 
 .nav-active-indicator {
   position: absolute;
-  left: 11px;
+  left: 13px;
   width: 0;
   height: 12px;
   border-inline-start: 3px solid var(--bomaos-color-primary);
@@ -209,30 +218,29 @@ useHead({
       opacity 0.2s ease;
 }
 
-html.van-theme-dark .nav-active-indicator {
-  border-inline-start-color: color-mix(in srgb, var(--bomaos-color-primary) 60%, #ffffff);
-}
-
 .nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  cursor: pointer;
-  padding: 15px 20px;
+  margin: 2px 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
   color: var(--bomaos-color-dark);
-  border-bottom: var(--bomaos-border-color);
-
-  &:nth-last-child(1) {
-    border-bottom: 0 solid transparent;
-  }
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
 
   &:hover {
-    background-color: var(--bomaos-gray-1);
+    background-color: var(--bomaos-hover-color);
   }
 
   &.active {
-    background-color: var(--bomaos-gray-1);
-    color: var(--bomaos-color-primary); /* 激活项的样式 */
+    background-color: var(--bomaos-color-2);
+    color: var(--bomaos-color-primary);
+
+    .nav-cell__title > div:first-child {
+      font-weight: 600 !important;
+    }
   }
 
   &.disabled {
@@ -240,17 +248,31 @@ html.van-theme-dark .nav-active-indicator {
   }
 
   .cover {
-    width: 25px;
+    width: 28px;
     display: flex;
     align-items: center;
   }
 
   .nav-cell__title {
-    margin-left: 10px;
+    margin-left: 9px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     width: 100%;
+    min-width: 0;
   }
+}
+
+:deep(.article-count) {
+  --n-color: var(--bomaos-gray-2);
+  --n-text-color: var(--bomaos-text-color-2);
+  --n-border: none;
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 20px;
 }
 </style>

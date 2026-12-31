@@ -95,12 +95,12 @@ const skinStyle = computed(() => {
   const url = skinStore.background.replace(/["\\\n\r]/g, '');
   return `--skin-bg:url("${url}")`;
 });
-// PC 端前台 .container 宽度由后台商店设置控制，超出范围时回退到默认 1000px
+// PC 端前台 .container 宽度由后台商店设置控制，超出范围时回退到默认 1100px
 const containerWidthStyle = computed(() => {
-  const raw = Number(settingStore.setting?.pcContainerWidth ?? 1000);
+  const raw = Number(settingStore.setting?.pcContainerWidth ?? 1100);
   const width = Number.isFinite(raw)
     ? Math.min(2400, Math.max(600, Math.round(raw)))
-    : 1000;
+    : 1100;
   return `--bomaos-pc-container-width:${width}px`;
 });
 const htmlStyle = computed(() =>

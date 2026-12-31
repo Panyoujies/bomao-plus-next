@@ -20,9 +20,6 @@ export const BLACK_LIST: string[] = [
 
 // 不需要携带Token的API接口
 export const BLACK_TOKEN_LIST: string[] = [
-    '/product/classify/list',
-    '/product/product/get-hot-posts',
-    '/product/product/getByUniqueLink/**',
     '/member/member/login',
     '/member/member/register',
     '/member/member/resetPassword',

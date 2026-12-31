@@ -61,7 +61,7 @@
               <img
                   v-if="paymentIcon(item.paymentType)"
                   :src="paymentIcon(item.paymentType)"
-                  :alt="paymentName(item.paymentType)"
+                  :alt="paymentName(item.paymentType, item.paymentName)"
               />
               <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -91,7 +91,7 @@
                     class="info-cell__dot"
                     :style="{ backgroundColor: paymentColor(item.paymentType) }"
                 />
-                {{ paymentName(item.paymentType) }}
+                {{ paymentName(item.paymentType, item.paymentName) }}
               </span>
             </div>
             <div class="info-cell info-cell--right">
@@ -132,7 +132,7 @@ import { onMounted, ref } from 'vue';
 import { showNotify } from 'vant';
 import { pageRechargeRecords } from '@/api/income/recharge-record';
 import type { RechargeRecord } from '@/api/income/recharge-record/model';
-import { formatAmount, getNameAndColor } from '~/utils/common-util';
+import { formatAmount, getNameAndColor, getPaymentName } from '~/utils/common-util';
 
 const PAGE_SIZE = 10;
 
@@ -147,8 +147,8 @@ const errorMessage = ref('');
 
 const paymentInfo = (type?: string) => getNameAndColor(type || '');
 
-const paymentName = (type?: string) =>
-  paymentInfo(type)?.name || type || '金额支付';
+const paymentName = (type?: string, configuredName?: string) =>
+  getPaymentName(type, configuredName, '金额支付');
 
 const paymentColor = (type?: string) =>
   paymentInfo(type)?.color || 'var(--bomaos-color-primary)';

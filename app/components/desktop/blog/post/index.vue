@@ -366,12 +366,14 @@ useHead({
                   </div>
                 </nuxt-link>
               </n-card>
-
-              <!-- 热门推荐 -->
-              <desktop-common-hot-post />
             </a-space>
           </n-col>
         </n-row>
+        <common-product-recommendations
+            hot
+            title="热门推荐"
+            class="blog-recommendations"
+        />
       </template>
 
       <n-card v-else :bordered="false">
@@ -397,6 +399,10 @@ useHead({
 .article-page {
   margin: 15px 0;
   min-height: calc(100vh - 432px);
+}
+
+.blog-recommendations {
+  margin-top: 15px;
 }
 
 .article-breadcrumb {
@@ -525,7 +531,7 @@ useHead({
   margin-top: 18px;
   padding: 14px 18px;
   border-left: 3px solid var(--bomaos-color-primary);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 12px 12px 0;
   background: var(--bomaos-color-2);
   color: var(--bomaos-text-color-2);
   font-size: 14px;
@@ -666,7 +672,7 @@ useHead({
   gap: 8px;
   margin-top: 20px;
   padding: 12px 16px;
-  border-radius: 6px;
+  border-radius: 12px;
   background: var(--bomaos-surface-soft);
   color: var(--bomaos-text-color-2);
   font-size: 13px;
@@ -705,18 +711,22 @@ useHead({
   gap: 8px;
   min-width: 0;
   padding: 16px 20px;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: var(--bomaos-pc-card-radius, 16px);
   background: var(--bomaos-background-color);
-  border-radius: 5px;
+  box-shadow: var(--bomaos-pc-card-shadow, 0 2px 10px rgba(0, 0, 0, 0.03));
   color: var(--bomaos-text-color);
   transition:
     color 0.2s,
     transform 0.2s,
-    box-shadow 0.2s;
+    box-shadow 0.2s,
+    border-color 0.2s;
 
   &:hover {
     color: var(--bomaos-color-primary);
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+    border-color: var(--bomaos-color-primary-border);
+    box-shadow: var(--bomaos-pc-card-shadow-hover, 0 12px 28px -16px rgba(15, 23, 42, 0.2));
   }
 
   &.is-next {
@@ -841,7 +851,7 @@ useHead({
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bomaos-color-2);
   color: var(--bomaos-color-primary);
   font-size: 12px;

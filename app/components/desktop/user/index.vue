@@ -748,9 +748,5 @@ const unreadText = computed(() => (unreadCount.value > 99 ? '99+' : String(unrea
   :deep(.ant-table-placeholder > td) {
     border-bottom: 0 !important;
   }
-
-  :deep(.ant-pagination) {
-    margin: 12px 0 0;
-  }
 }
 </style>

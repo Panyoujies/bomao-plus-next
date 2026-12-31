@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type {PaymentResult} from "~/api/income/orders/model";
 import {useMemberStore} from "~/store/useMemberStore";
-import {getNameAndColor} from "~/utils/common-util";
+import {getNameAndColor, getPaymentName} from "~/utils/common-util";
 import {checkRecharge} from "~/api/income/recharge-record";
 
 const memberStore = useMemberStore()
@@ -16,6 +16,10 @@ const emit = defineEmits<{
   (e: 'done'): void
   (e: 'update:visible', visible: boolean): void
 }>()
+
+const paymentName = computed(() =>
+  getPaymentName(props.paymentResult?.paymentType, props.paymentResult?.paymentName, '-')
+)
 
 /* 更新visible */
 const updateVisible = (value: boolean) => {
@@ -116,7 +120,7 @@ onUnmounted(() => {
           <div class="text-slate-400" style="font-size: 15px">
             请使用
             <span :style="{ color: getNameAndColor(paymentResult?.paymentType as string).color }">
-            {{ getNameAndColor(paymentResult?.paymentType as string).name }}
+            {{ paymentName }}
           </span>
             扫码支付
           </div>
@@ -138,7 +142,7 @@ onUnmounted(() => {
         <div class="weui-form-preview__items">
           <label class="weui-form-preview__labels">充值方式</label>
           <span class="weui-form-preview__values" :style="{color: getNameAndColor(paymentResult.paymentType as string)?.color}">
-              {{ getNameAndColor(paymentResult.paymentType as string)?.name }}
+              {{ paymentName }}
             </span>
         </div>
         <div class="weui-form-preview__items">

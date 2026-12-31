@@ -57,17 +57,32 @@ export interface UsableCouponResult {
   coupons: MemberCouponItem[];
 }
 
-/** 可领取的优惠券列表，popup=true 时只返回开启首页弹窗的券 */
-export async function getClaimableCoupons(popup = false) {
+/**
+ * 可领取的优惠券列表，popup=true 时只返回开启首页弹窗的券；
+ * productId 传入时只返回适用于该商品的券（全场通用券对所有商品生效）
+ */
+export async function getClaimableCoupons(popup = false, productId?: number) {
+  const params: Record<string, number> = {};
+  if (popup) {
+    params.popup = 1;
+  }
+  if (productId && productId > 0) {
+    params.productId = productId;
+  }
   const res = await request.get<CouponTemplate[]>(
     '/coupon/claimable',
-    popup ? { popup: 1 } : undefined,
+    Object.keys(params).length ? params : undefined,
     { server: true }
   );
   if (res.code === 0 && res.data) {
     return res.data;
   }
   return Promise.reject(new Error(res.message || '获取优惠券失败'));
+}
+
+/** 商品详情购买栏可领取的优惠券 */
+export function getProductClaimableCoupons(productId: number) {
+  return getClaimableCoupons(false, productId);
 }
 
 /** 领取优惠券 */

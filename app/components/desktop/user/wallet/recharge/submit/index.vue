@@ -8,6 +8,7 @@ import {useSettingStore} from "~/store/useSettingStore";
 import type {StoreSetting} from "~/api/settings/store-setting/model";
 import type {PaymentResult} from "~/api/income/orders/model";
 import {messageLoading} from "~/utils/message-loading";
+import {getPaymentName} from "~/utils/common-util";
 
 const { $isMobile, $isDesktop, $isTablet } = useNuxtApp();
 
@@ -166,7 +167,11 @@ const onSubmit = () => {
             setTimeout(() => {
               submitLoading.value = false;
               updateVisible(false)
-              emit('done', d as PaymentResult)
+              const result = d as PaymentResult;
+              emit('done', {
+                ...result,
+                paymentName: result.paymentName || payment.value?.name || undefined
+              })
             }, 1000)
             // openUrl(d.paymentUrl as string);
             break;
@@ -248,7 +253,7 @@ watch(() => props.visible, (visible) => {
                         :src="getNameAndColor(payment?.driver as string).icon"
                         :preview-disabled="true"
                     />
-                    <span style="margin-left: 8px; font-size: 17px">{{ payment.name }}</span>
+                    <span style="margin-left: 8px; font-size: 17px">{{ getPaymentName(payment.driver, payment.name, '支付方式') }}</span>
                   </div>
                 </common-check-item>
               </a-tooltip>

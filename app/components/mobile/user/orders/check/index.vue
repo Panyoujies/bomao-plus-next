@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type {OrdersDto} from "~/api/income/orders/model";
-import {downloadTxtFile, formatAmount, getNameAndColor, getShippingTypeName} from "~/utils/common-util";
+import {downloadTxtFile, formatAmount, getPaymentName, getShippingTypeName} from "~/utils/common-util";
 import {copyToClip} from "~/utils/copy";
 
 const emit = defineEmits<{
@@ -28,6 +28,8 @@ const statusText = computed(() => {
       return '待发货';
     case 3:
       return '已完成';
+    case 4:
+      return '已取消';
     case 1000:
       return '已退款';
     case 1001:
@@ -40,7 +42,7 @@ const statusText = computed(() => {
 const paymentName = computed(() =>
     isUnpaid.value
         ? '未支付'
-        : (getNameAndColor(props.data?.paymentType as string)?.name || props.data?.paymentType || '在线支付')
+        : getPaymentName(props.data?.paymentType, props.data?.paymentName, '在线支付')
 );
 
 const productSpec = computed(() =>

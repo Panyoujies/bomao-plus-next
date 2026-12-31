@@ -16,7 +16,7 @@ const props = defineProps<{
 const isPhysical = computed(() => props.data?.shippingType === 2);
 
 const modalTitle = computed(
-    () => '查看卡密【' + (props.data?.productName ?? '') + '】'
+    () => '查看卡密【' + String(props.data?.orderId ?? '') + '】'
 );
 
 /* 更新visible */

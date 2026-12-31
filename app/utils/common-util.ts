@@ -297,3 +297,20 @@ export function formatAmount(value?: number | string | null): string {
     const num = Number(value ?? 0);
     return Number.isFinite(num) ? num.toFixed(2) : '0.00';
 }
+
+/**
+ * 支付渠道显示名称：优先使用后台支付配置的名称，未配置时回退到驱动内置名称。
+ */
+export function getPaymentName(
+    type?: string | null,
+    configuredName?: string | null,
+    fallback = '在线支付'
+): string {
+    const custom = typeof configuredName === 'string' ? configuredName.trim() : '';
+    if (custom) {
+        return custom;
+    }
+    const driver = String(type ?? '').trim();
+    const meta = driver ? getNameAndColor(driver) : undefined;
+    return meta?.name || driver || fallback;
+}

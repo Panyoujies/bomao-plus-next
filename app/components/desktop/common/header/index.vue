@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
             </n-badge>
           </nuxt-link>
           <nuxt-link to="/user/orders" style="display: flex; align-items: center;">
-            <button class="login-button" style="padding-right: 4.8px">
+            <button class="login-button login-button--user" type="button">
               <div class="login-button-inner">
                 个人中心
               </div>
@@ -127,147 +127,161 @@ onBeforeUnmount(() => {
   top: -10px;
   right: -5px;
   transform: translate(-50%, -50%);
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   background: no-repeat center url(https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*RMOpRLHgA9wAAAAAAAAAAAAADgCCAQ/original);
   background-size: cover;
-  /* 添加动画 */
-  animation: rotate360 3s linear infinite; /* 旋转动画，3秒完成一圈，永久循环 */
-
-  &::before {
-    content: '';
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
-    border-radius: inherit;
-    position: absolute;
-    background: radial-gradient(circle, var(--bomaos-edg-color-6) 0%, var(--bomaos-edg-color-6) 100%);
-    -webkit-filter: blur(12px);
-    filter: blur(12px);
-  }
+  animation: rotate360 3s linear infinite;
+  pointer-events: none;
 }
 
-/* 定义旋转的关键帧 */
 @keyframes rotate360 {
-  0% {
-    transform: rotate(0deg); /* 起始角度为0度 */
-  }
-  100% {
-    transform: rotate(360deg); /* 结束角度为360度 */
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .gradient-text {
-  background: -webkit-linear-gradient(
-      0deg,
-      var(--bomaos-edg-color-5),
-      var(--bomaos-color-primary) 25%,
-      var(--bomaos-edg-color-5) 50%,
-      var(--bomaos-color-primary) 75%,
-      var(--bomaos-edg-color-5)
+  background: linear-gradient(
+      90deg,
+      var(--bomaos-color-primary),
+      color-mix(in srgb, var(--bomaos-color-primary) 55%, #ff8fc8),
+      var(--bomaos-color-primary)
   );
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
-  background-size: 200% 200%; /* 让背景足够大，便于动画移动 */
-  animation: gradient-text 3s linear infinite; /* 动画效果 */
-}
-
-@keyframes gradient-text {
-  0% {
-    background-position: 0% 50%; /* 起点 */
-  }
-  100% {
-    background-position: 100% 50%; /* 终点 */
-  }
+  background-size: 200% 200%;
+  font-weight: 600 !important;
 }
 
 .login-button {
-  background: var(--bomaos-color-2);
-  border: 1px solid var(--bomaos-color-primary-border);
-  border-radius: 5px;
-  padding: 4.8px 15px;
-  color: var(--bomaos-color-primary-text);
-  line-height: 24px;
-  font-size: 14px;
-  font-weight: 400;
-  overflow: hidden;
-  display: flex;
-  cursor: pointer;
+  display: inline-flex;
   align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-color-primary-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 
   a {
     color: inherit;
     text-decoration: none;
   }
 
+  &:hover {
+    border-color: var(--bomaos-color-primary-border);
+    background: var(--bomaos-color-1);
+  }
+
   .login-button-line {
-    margin: 0 8px;
-    background-color: var(--bomaos-color-primary);
-    height: 12px;
+    margin: 0 10px;
     width: 1px;
+    height: 12px;
+    background-color: color-mix(in srgb, var(--bomaos-color-primary) 32%, transparent);
+  }
+
+  &.login-button--user {
+    gap: 8px;
+    padding: 0 5px 0 14px;
+    border-color: color-mix(in srgb, var(--bomaos-text-color) 12%, transparent);
+    background: var(--bomaos-background-color);
+
+    &:hover {
+      border-color: var(--bomaos-color-primary-border);
+      background: var(--bomaos-color-2);
+    }
+
+    .login-button-inner {
+      font-size: 13px;
+    }
+
+    .login-button-line {
+      display: none;
+    }
+
+    :deep(.n-avatar) {
+      border: 2px solid var(--bomaos-color-1);
+    }
   }
 }
 
 .header-message {
   display: flex;
   align-items: center;
-  margin-right: 20px;
+  margin-right: 4px;
 }
 
 .header-message-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  color: var(--bomaos-color-primary-text);
+  color: var(--bomaos-text-color-2);
   cursor: pointer;
-  background: var(--bomaos-color-2);
-  border: 1px solid var(--bomaos-color-primary-border);
+  background: var(--bomaos-background-color);
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
   border-radius: 50%;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 
   &:hover {
     color: var(--bomaos-color-primary);
-    border-color: var(--bomaos-color-primary);
+    border-color: var(--bomaos-color-primary-border);
+    background: var(--bomaos-color-2);
   }
 }
 
 .bomaos-header {
-  background: var(--bomaos-background-color);
-  border-bottom: var(--bomaos-border-color);
+  position: relative;
+  background: color-mix(in srgb, var(--bomaos-background-color) 88%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--bomaos-text-color) 7%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  transition: box-shadow 0.25s ease;
+
+  &.transparent-header {
+    box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.26);
+  }
 
   .main-header {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    padding: 15px 0;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 0;
+    box-sizing: border-box;
 
     .common-header--logo {
       height: 100%;
-      font-size: 22px;
-      font-weight: bold;
-      color: var(--bomaos-gray-10);
-      margin-right: 10px;
+      margin-right: 0;
       display: flex;
       align-items: center;
       overflow: hidden;
-      position: relative;
+      color: var(--bomaos-color-dark);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
 
-      &::before {
-        content: "";
-        position: absolute;
-        width: 150px;
-        height: 10px;
-        background-color: rgba(255,255,255,.5);
-        -webkit-transform: rotate(-45deg);
-        transform: rotate(-45deg);
-        -webkit-animation: logoLights 1s ease-in 1s infinite;
-        animation: logoLights 1s ease-in 1s infinite;
+      .icon {
+        border-radius: 10px;
+        box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.25);
       }
 
       span {
         margin-left: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       span, img {
@@ -278,123 +292,49 @@ onBeforeUnmount(() => {
     .common-header--nav {
       display: flex;
       align-items: center;
+      gap: 2px;
+
+      :deep(.n-divider--vertical) {
+        display: none;
+      }
 
       .nav-item {
         position: relative;
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
         vertical-align: middle;
 
-        &.hot:before {
-          content: "";
-          width: 8px;
-          height: 8px;
-          background: var(--bomaos-edg-color);
-          transform: rotate(250deg);
-          -webkit-transform: rotate(250deg);
-          position: absolute;
-          z-index: 1;
-          top: -8px;
-          right: 11px;
-        }
-
-        &.hot:after {
-          content: "BUY";
-          width: 30px;
-          height: 16px;
-          line-height: 16px;
-          color: var(--bomaos-white);
-          font-size: 12px;
-          text-align: center;
-          position: absolute;
-          right: -10px;
-          top: -15px;
-          transform: scale(0.75);
-          border-radius: 10px;
-          padding: 0 3px;
-          z-index: 2;
-          background-image: linear-gradient(90deg, var(--bomaos-edg-color) 0%, var(--bomaos-edg-color-1) 100%);
-        }
-
-        &.new:before {
-          content: "";
-          width: 8px;
-          height: 8px;
-          background: var(--bomaos-edg-color-2);
-          transform: rotate(250deg);
-          -webkit-transform: rotate(250deg);
-          position: absolute;
-          z-index: 1;
-          top: -8px;
-          right: 11px;
-        }
-
-        &.new:after {
-          content: "常用";
-          width: 30px;
-          height: 16px;
-          line-height: 16px;
-          color: var(--bomaos-white);
-          font-size: 12px;
-          text-align: center;
-          position: absolute;
-          right: -10px;
-          top: -15px;
-          transform: scale(0.75);
-          border-radius: 10px;
-          padding: 0 3px;
-          z-index: 2;
-          background-image: linear-gradient(90deg, var(--bomaos-edg-color-2) 0%, var(--bomaos-edg-color-3) 100%);
-        }
-
-        :deep(.icon) {
-          fill: var(--bomaos-gray-8);
-        }
-
-        &>.bomaos-this {
-          color: var(--bomaos-color-primary);
-
-          &:after {
-            width: 15px;
-          }
+        // 去除旧版角标装饰，保持导航简洁统一
+        &.hot::before,
+        &.hot::after,
+        &.new::before,
+        &.new::after {
+          display: none;
         }
 
         a {
-          color: var(--bomaos-text-color);
-          font-size: 17px;
-          font-weight: bold;
-          padding: 0 5px;
           position: relative;
+          display: inline-flex;
+          align-items: center;
+          height: 36px;
+          padding: 0 14px;
+          border-radius: 999px;
+          color: var(--bomaos-text-color-2);
+          font-size: 15px;
+          font-weight: 500;
+          line-height: 1;
+          white-space: nowrap;
           cursor: pointer;
-          display: block;
-          transition: all .3s;
-          -webkit-transition: all .3s;
+          transition: color 0.18s ease, background-color 0.18s ease;
 
-          &:hover, &>.bomaos-this {
+          &::after {
+            display: none;
+          }
+
+          &:hover,
+          &.bomaos-this {
             color: var(--bomaos-color-primary);
-
-            &:after {
-              width: 15px;
-            }
-          }
-
-          &:after {
-            content: '';
-            position: absolute;
-            bottom: -9px;
-            left: 0;
-            right: 0;
-            width: 0;
-            margin: 0 auto;
-            height: 4px;
-            background-color: var(--bomaos-color-primary);
-            border-radius: 2px;
-            transition: width .2s ease-out;
-          }
-
-          .bomaos-this {
-            &:after {
-              width: 20%;
-            }
+            background: var(--bomaos-color-2);
           }
         }
       }
@@ -404,6 +344,12 @@ onBeforeUnmount(() => {
       display: flex;
       align-items: center;
       justify-content: flex-end;
+      gap: 10px;
+
+      > a {
+        display: inline-flex;
+        align-items: center;
+      }
 
       .mobile-img-border {
         display: flex;
@@ -413,13 +359,17 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 深色主题下减弱 logo 扫光，避免出现明显的白色斜条 */
-html.van-theme-dark .bomaos-header .main-header .common-header--logo::before {
-  opacity: 0.12;
+html.van-theme-dark .bomaos-header {
+  background: color-mix(in srgb, var(--bomaos-background-color) 86%, transparent);
 }
 
-@keyframes logoLights {
-  0% { left: -90px; top: 0; }
-  to { left: 90px; top: 0; }
+@media (max-width: 1100px) {
+  .bomaos-header .main-header {
+    .common-header--nav .nav-item a {
+      padding: 0 10px;
+      font-size: 14px;
+    }
+  }
+
 }
 </style>

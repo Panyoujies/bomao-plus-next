@@ -8,6 +8,9 @@ import {
 
 const message = useMessage();
 
+const { $isMobile } = useNuxtApp();
+const isMobile = computed(() => $isMobile());
+
 const props = defineProps<{
   show?: boolean;
   order?: OrdersDto | null;
@@ -130,7 +133,124 @@ const submit = async () => {
 </script>
 
 <template>
+  <van-popup
+      v-if="isMobile"
+      v-model:show="visible"
+      position="bottom"
+      round
+      teleport="body"
+      :z-index="2500"
+      class="product-review-form-popup"
+      :style="{ backgroundColor: 'var(--bomaos-background-color)' }"
+  >
+    <div class="review-sheet">
+      <div class="review-sheet__handle" aria-hidden="true"/>
+      <button
+          type="button"
+          class="review-sheet__close"
+          aria-label="关闭"
+          @click="visible = false"
+      >
+        <van-icon name="cross"/>
+      </button>
+      <div class="review-sheet__header">
+        <h3 class="review-sheet__title">评价商品</h3>
+      </div>
+      <div class="review-sheet__body">
+        <div v-if="order" class="rf-product">
+          <n-image
+              v-if="order.coverImage"
+              :src="order.coverImage"
+              width="54"
+              height="54"
+              object-fit="cover"
+              class="rf-product__image"
+          />
+          <div class="rf-product__meta">
+            <div class="rf-product__name">{{ order.productName }}</div>
+            <div class="rf-product__order">订单号：{{ order.orderId }}</div>
+          </div>
+        </div>
+
+        <div class="rf-field">
+          <div class="rf-label">评分</div>
+          <n-rate v-model:value="rating" size="large" />
+        </div>
+
+        <div class="rf-field">
+          <div class="rf-label">评价内容</div>
+          <n-input
+              v-model:value="content"
+              type="textarea"
+              maxlength="1000"
+              show-count
+              :autosize="{minRows: 4, maxRows: 8}"
+              placeholder="分享您的使用体验，帮助其他用户做出选择"
+          />
+        </div>
+
+        <div class="rf-field">
+          <div class="rf-label">上传图片 <span>（选填，最多6张）</span></div>
+          <div class="rf-upload">
+            <div
+                v-for="(image, index) in images"
+                :key="image + index"
+                class="rf-upload__item"
+            >
+              <n-image
+                  :src="image"
+                  width="74"
+                  height="74"
+                  object-fit="cover"
+                  class="rf-upload__image"
+              />
+              <button
+                  type="button"
+                  class="rf-upload__remove"
+                  aria-label="删除图片"
+                  @click="removeImage(index)"
+              >
+                ×
+              </button>
+            </div>
+            <button
+                v-if="images.length < 6"
+                type="button"
+                class="rf-upload__add"
+                :disabled="uploading"
+                @click="openFilePicker"
+            >
+              <span v-if="uploading">上传中</span>
+              <span v-else class="rf-upload__plus">+</span>
+              <span v-if="!uploading" class="rf-upload__hint">添加图片</span>
+            </button>
+            <input
+                ref="fileInput"
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                @change="onFiles"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="review-sheet__footer">
+        <n-button :disabled="submitLoading" @click="visible = false">取消</n-button>
+        <n-button
+            type="primary"
+            :loading="submitLoading"
+            :disabled="uploading"
+            @click="submit"
+        >
+          提交评价
+        </n-button>
+      </div>
+    </div>
+  </van-popup>
+
   <n-modal
+      v-else
       v-model:show="visible"
       preset="card"
       title="评价商品"
@@ -232,7 +352,90 @@ const submit = async () => {
   </n-modal>
 </template>
 
+
+
 <style scoped lang="less">
+.product-review-form-popup {
+  overflow: hidden;
+  border-radius: 18px 18px 0 0 !important;
+}
+
+.review-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  background: var(--bomaos-background-color);
+  color: var(--bomaos-text-color);
+}
+
+.review-sheet__handle {
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 9px auto 0;
+  border-radius: 999px;
+  background: var(--bomaos-gray-5);
+}
+
+.review-sheet__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bomaos-gray-2);
+  color: var(--bomaos-text-color-2);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.review-sheet__header {
+  flex: none;
+  padding: 10px 52px 6px 18px;
+}
+
+.review-sheet__title {
+  margin: 0;
+  color: var(--bomaos-text-color);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.review-sheet__body {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 18px 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.review-sheet__body .rf-product {
+  margin-bottom: 14px;
+  border: var(--bomaos-border-color);
+  background: var(--bomaos-back);
+}
+
+.review-sheet__footer {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 10px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--bomaos-border-color);
+  background: var(--bomaos-background-color);
+}
+
+.review-sheet__footer :deep(.n-button) {
+  flex: 1;
+}
+
 .rf-product {
   display: flex;
   align-items: center;

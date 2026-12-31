@@ -206,7 +206,7 @@ useSeoMeta({
                          :class="{ active: activeItem === item.classifyId, disabled: activeItem === item.classifyId }"
                          @click.prevent="activeItem !== item.classifyId && scrollToElement(item.classifyId as unknown as string)">
                       <div class="cover">
-                        <van-image :width="25" :height="25" round :icon-size="12" fit="cover" style="border-radius: 5px"
+                        <van-image :width="25" :height="25" round :icon-size="12" fit="cover" style="border-radius: 8px"
                                    :src="item.icon as string" :lazy-load="true">
                           <template v-slot:loading>
                             <van-loading type="spinner" size="12" />
@@ -269,7 +269,7 @@ useSeoMeta({
                            :key="product.productId" :to="'/product/' + product.uniqueLink">
                   <div style="margin-right: 15px; display: inherit;">
                     <van-image :width="85" :height="85" round fit="cover"
-                               style="border-radius: 5px; background-color: rgba(0, 0, 0, 0.05); display: block;"
+                               style="border-radius: 12px; background-color: var(--bomaos-color-3); display: block;"
                                :src="product.coverImage as string" :lazy-load="true">
                       <template v-slot:loading>
                         <van-loading type="spinner" size="40" />
@@ -293,7 +293,7 @@ useSeoMeta({
                       <n-space :size="0" style="align-items: center;">
                         <div class="action">
                           <span style="margin-right: 5px;">价格:</span>
-                          <span style="color: var(--bomaos-color-danger); font-weight: bold">
+                          <span style="color: var(--bomaos-pc-price-color, var(--bomaos-danger)); font-weight: bold">
                           {{ (product.skuCount ?? product.categoryCount ?? 0) <= 1
                               ? Number(product.price ?? 0).toFixed(2)
                               : (product.skuCount ?? product.categoryCount ?? 0) >= 2
@@ -361,11 +361,12 @@ useSeoMeta({
 /* 分类滑动指示条 */
 .home-category-list {
   position: relative;
+  padding: 6px 0 8px;
 }
 
 .nav-active-indicator {
   position: absolute;
-  left: 11px;
+  left: 13px;
   width: 0;
   height: 12px;
   border-inline-start: 3px solid var(--bomaos-color-primary);
@@ -387,26 +388,20 @@ html.van-theme-dark .nav-active-indicator {
   position: relative;
   display: flex;
   align-items: center;
-  cursor: pointer;
-  padding: 15px 20px;
+  margin: 2px 8px;
+  padding: 10px 10px 10px 12px;
+  border: 0;
+  border-radius: 12px;
   color: var(--bomaos-color-dark);
-  border-bottom: var(--bomaos-border-color);
-
-  &:nth-last-child(1) {
-    border-bottom: 0 solid transparent;
-  }
-
-  &:hover,
-  &.active {
-    transition: background-color 0.3s, color 0.3s;
-  }
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
 
   &:hover {
-    background-color: #f5f5f561;
+    background-color: var(--bomaos-hover-color);
   }
 
   &.active {
-    background-color: #f5f5f561;
+    background-color: var(--bomaos-color-2);
     color: var(--bomaos-color-primary);
   }
 
@@ -416,13 +411,13 @@ html.van-theme-dark .nav-active-indicator {
   }
 
   .cover {
-    width: 25px;
+    width: 26px;
     display: flex;
     align-items: center;
   }
 
   .nav-cell__title {
-    margin-left: 10px;
+    margin-left: 9px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -443,28 +438,29 @@ html.van-theme-dark .nav-active-indicator {
   display: flex;
   box-sizing: border-box;
   width: 100%;
-  padding: 20px;
+  padding: 18px 20px;
   overflow: hidden;
-  color: #000000;
+  color: var(--bomaos-text-color);
   font-size: 14px;
   line-height: 24px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid color-mix(in srgb, var(--bomaos-text-color) 7%, transparent);
+  transition: background-color 0.18s ease;
 
   &:nth-last-child(1) {
-    border-bottom: 0px solid transparent;
+    border-bottom: 0 solid transparent;
   }
 
   &:hover {
-    background-color: #f5f5f561;
+    background-color: var(--bomaos-hover-color);
   }
 }
 
 html.van-theme-dark .bomaos-cell {
-  color: var(--bomaos-gray-8);
-  border-bottom-color: #45494a;
+  color: var(--bomaos-text-color);
+  border-bottom-color: color-mix(in srgb, var(--bomaos-text-color) 10%, transparent);
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: var(--bomaos-hover-color);
   }
 }
 

@@ -1,10 +1,19 @@
 <script setup lang="ts">
+import { NCarouselItem } from 'naive-ui';
 import type { CarouselItem } from '~/api/carousel';
 import {
   fetchMobileHomeCarousels,
   MOBILE_HOME_CAROUSEL_AVAILABLE_KEY,
   MOBILE_HOME_CAROUSEL_KEY
 } from '~/composables/useMobileHomeCarousel';
+import { useSettingStore } from '~/store/useSettingStore';
+
+const settingStore = useSettingStore();
+const homeCarouselLayout = computed(
+  () => Number(settingStore.setting?.homeCarouselLayout ?? 0)
+);
+const carouselIsCard = computed(() => homeCarouselLayout.value === 2);
+const carouselShowText = computed(() => homeCarouselLayout.value === 0);
 
 const route = useRoute();
 const available = useState<boolean>(
@@ -60,22 +69,30 @@ defineExpose({ refresh });
   <div v-if="displayItems.length" class="mobile-carousel-card">
     <n-carousel
       class="mobile-carousel"
-      :space-between="20"
+      :class="{ 'mobile-carousel--card': carouselIsCard }"
+      :effect="carouselIsCard ? 'card' : 'slide'"
+      :centered-slides="carouselIsCard"
+      :slides-per-view="carouselIsCard ? 'auto' : 1"
+      :space-between="carouselIsCard ? 0 : 20"
       draggable
       :autoplay="displayItems.length > 1"
       :loop="displayItems.length > 1"
       :interval="5000"
       :show-dots="displayItems.length > 1"
     >
-      <a
+      <n-carousel-item
         v-for="(item, index) in displayItems"
         :key="item.id ?? index"
-        :href="item.link || undefined"
-        :target="item.link && isExternalLink(item.link) ? '_blank' : undefined"
-        :rel="item.link && isExternalLink(item.link) ? 'noopener noreferrer' : undefined"
-        class="carousel-slide"
-        @click="handleSlideClick($event, item)"
+        class="mobile-carousel__item"
+        :style="{ width: carouselIsCard ? '82%' : '100%' }"
       >
+        <a
+          :href="item.link || undefined"
+          :target="item.link && isExternalLink(item.link) ? '_blank' : undefined"
+          :rel="item.link && isExternalLink(item.link) ? 'noopener noreferrer' : undefined"
+          class="carousel-slide"
+          @click="handleSlideClick($event, item)"
+        >
         <video
           v-if="item.mediaType === 'video' && item.video"
           class="carousel-img"
@@ -95,7 +112,7 @@ defineExpose({ refresh });
           loading="lazy"
           draggable="false"
         >
-        <template v-if="shouldShowText(item)">
+        <template v-if="carouselShowText && shouldShowText(item)">
           <div class="carousel-mask" aria-hidden="true"></div>
           <div class="carousel-content">
             <span v-if="item.subtitle" class="carousel-subtitle">
@@ -105,7 +122,8 @@ defineExpose({ refresh });
             <p v-if="item.info" class="carousel-info">{{ item.info }}</p>
           </div>
         </template>
-      </a>
+        </a>
+      </n-carousel-item>
     </n-carousel>
   </div>
 </template>
@@ -120,6 +138,11 @@ defineExpose({ refresh });
 
 .mobile-carousel {
   height: 170px;
+}
+
+.mobile-carousel--card .carousel-slide {
+  border-radius: 12px;
+  box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.5);
 }
 
 .carousel-slide {

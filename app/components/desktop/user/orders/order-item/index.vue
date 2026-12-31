@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {getNameAndColor, getShippingTypeName, getShippingTypeTagType} from "~/utils/common-util";
+import {getNameAndColor, getPaymentName, getShippingTypeName, getShippingTypeTagType} from "~/utils/common-util";
 import type {OrdersDto} from "~/api/income/orders/model";
 import {remindOrder} from "~/api/income/orders";
 import {messageLoading} from "~/utils/message-loading";
@@ -66,9 +66,13 @@ const onPromptHandler = debounce((value?: number) => {
   onPrompt(value);
 }, 300); // 300ms 防抖
 
-const paymentMeta = computed(() =>
-  getNameAndColor(String(props.data?.paymentType ?? ''))
-);
+const paymentMeta = computed(() => {
+  const meta = getNameAndColor(String(props.data?.paymentType ?? ''));
+  return {
+    name: getPaymentName(props.data?.paymentType, props.data?.paymentName, '-'),
+    color: meta?.color || ''
+  };
+});
 
 const statusMeta = computed(() => {
   const status = Number(props.data?.status ?? 0);
@@ -348,6 +352,8 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  align-items: center;
+  justify-content: center;
 
   span {
     color: var(--bomaos-text-color-3);
@@ -374,6 +380,7 @@ onBeforeUnmount(() => {
     color: var(--bomaos-text-color-2);
     font-size: 11px;
     font-weight: 400;
+    text-align: center;
   }
 }
 

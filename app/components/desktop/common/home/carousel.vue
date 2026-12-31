@@ -1,8 +1,27 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
+import { NCarouselItem } from 'naive-ui';
 import { useHomeCarousel } from '~/composables/useHomeCarousel';
+import { useSettingStore } from '~/store/useSettingStore';
 
 const { items: carouselItems } = useHomeCarousel();
+const settingStore = useSettingStore();
+
+// 首页轮播图布局：默认左文右图 / slide 标准轮播 / card 居中卡片轮播
+const carouselLayout = computed<'default' | 'slide' | 'card'>(() => {
+  const value = Number(settingStore.setting?.homeCarouselLayout ?? 0);
+  if (value === 1) {
+    return 'slide';
+  }
+  if (value === 2) {
+    return 'card';
+  }
+  return 'default';
+});
+const layoutEffect = computed<'slide' | 'card'>(() =>
+    carouselLayout.value === 'card' ? 'card' : 'slide'
+);
+const isCardLayout = computed(() => carouselLayout.value === 'card');
 
 /*
  * 服务端渲染时先关闭 loop：
@@ -50,10 +69,16 @@ watch(carouselItems, (items) => {
     carouselActiveIndex.value = 0;
   }
 });
+
+// 布局切换后从第一张开始展示
+watch(carouselLayout, () => {
+  carouselActiveIndex.value = 0;
+});
 </script>
 
 <template>
-  <div v-if="carouselItems.length" class="carousel-card">
+  <div v-if="carouselItems.length" class="carousel-card" :class="`carousel-card--${carouselLayout}`">
+    <template v-if="carouselLayout === 'default'">
     <div class="carousel-copy">
       <div class="stack_stack__iZkUS stack customer-carousel_carouselWrapper__CdXaC" data-version="v1"
            style="--stack-flex: initial; --stack-direction: column; --stack-align: stretch; --stack-justify: flex-start; --stack-padding: 0px; --stack-gap: 0px;">
@@ -63,7 +88,7 @@ watch(carouselItems, (items) => {
               :autoplay="!isActiveVideo"
               :loop="loopEnabled"
               :interval="5000"
-              style="border-radius: 8px;"
+              style="border-radius: 18px;"
               @update:current-index="handleCarouselChange"
               :show-dots="false"
           >
@@ -128,8 +153,63 @@ watch(carouselItems, (items) => {
         aria-hidden="true"
     />
 
+    </template>
+
+    <div v-else class="carousel-layout" :class="`carousel-layout--${carouselLayout}`">
+      <n-carousel
+          ref="carousel"
+          :key="carouselLayout"
+          :effect="layoutEffect"
+          :centered-slides="isCardLayout"
+          :slides-per-view="isCardLayout ? 'auto' : 1"
+          draggable
+          :autoplay="!isActiveVideo"
+          :loop="loopEnabled"
+          :interval="5000"
+          :show-dots="false"
+          @update:current-index="handleCarouselChange"
+      >
+        <n-carousel-item
+            v-for="(item, index) in carouselItems"
+            :key="item.id ?? index"
+            class="carousel-layout__item"
+            :style="{ width: isCardLayout ? '60%' : '100%' }"
+        >
+          <a class="carousel-layout__link" :href="item.link || '#'">
+            <video
+                v-if="item.mediaType === 'video' && item.video"
+                class="carousel-layout__media"
+                :src="item.video"
+                :poster="item.image || undefined"
+                :autoplay="index === carouselActiveIndex"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+            />
+            <van-image
+                v-else
+                class="carousel-layout__media"
+                :src="item.image"
+                :alt="item.title || ''"
+                width="100%"
+                height="100%"
+                fit="cover"
+                block
+                lazy-load
+                :icon-size="50"
+            >
+              <template #loading>
+                <van-loading type="spinner" size="40" />
+              </template>
+            </van-image>
+          </a>
+        </n-carousel-item>
+      </n-carousel>
+    </div>
+
     <!-- 轮播指示点 -->
-    <div class="carousel-dots-container">
+    <div class="carousel-dots-container" :class="{ 'carousel-dots-container--layout': carouselLayout !== 'default' }">
       <div class="n-carousel__dots n-carousel__dots--line">
         <div
             class="n-carousel__dot"
@@ -214,20 +294,33 @@ watch(carouselItems, (items) => {
 }
 
 .doro-rebate {
-  backdrop-filter: blur(8px);
-  background-color: var(--bomaos-background-3);
-  border: 1px solid hsla(0, 0%, 39%, 0.34);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 22px;
+  border: 0;
   border-radius: 9999px;
-  color: var(--bomaos-white);
-  padding: 0 20px;
-  line-height: 38px;
+  background: linear-gradient(
+      135deg,
+      var(--bg-gradient-from, var(--bomaos-color-primary)) 0%,
+      var(--bg-gradient-to, var(--bomaos-color-primary)) 100%
+  );
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--bomaos-color-primary) 65%, transparent);
+  color: #fff;
   font-size: 14px;
-  display: inline-block;
-  text-align: center;
   font-weight: 600;
+  line-height: 1;
+  text-align: center;
   white-space: nowrap;
-  transition: color .25s, border-color .25s, background-color .25s;
   cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 26px -10px color-mix(in srgb, var(--bomaos-color-primary) 75%, transparent);
+    color: #fff;
+  }
 }
 .flex {
   display: flex;
@@ -306,12 +399,17 @@ watch(carouselItems, (items) => {
 
 /* 轮播图内文本样式 */
 .text-body {
-  font-size: 16px;
-  color: rgba(0, 0, 0, 0.6);
-  margin-bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--bomaos-color-2);
+  color: var(--bomaos-color-primary-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  font-weight: 500;
 }
 
 html.van-theme-dark .text-body {
@@ -319,11 +417,12 @@ html.van-theme-dark .text-body {
 }
 
 .display-4 {
+  margin-bottom: 16px;
+  color: var(--bomaos-color-dark);
   font-size: 32px;
   font-weight: 700;
-  color: var(--bomaos-gray-8);
-  margin-bottom: 20px;
-  line-height: 1.2;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
 }
 
 /* 轮播卡片：左文案 50%，右图片绝对定位铺满 */
@@ -338,9 +437,11 @@ html.van-theme-dark .text-body {
 
   position: relative;
   height: var(--card-height);
-  background: var(--bomaos-background-color);
-  border-radius: 5px;
   overflow: hidden;
+  border: var(--bomaos-pc-card-border, var(--bomaos-border-color));
+  border-radius: var(--bomaos-pc-card-radius-lg, 18px);
+  background: var(--bomaos-background-color);
+  box-shadow: var(--bomaos-pc-card-shadow, 0 2px 10px rgba(0, 0, 0, 0.03));
 
   /* 左侧极淡的品牌色光晕，避免大面积白底显得空 */
   &::before {
@@ -404,12 +505,12 @@ html.van-theme-dark .text-body {
   background: linear-gradient(
     180deg,
     transparent 0%,
-    rgba(64, 158, 255, 0.65) 18%,
-    #ff9a9a 50%,
-    rgba(64, 158, 255, 0.65) 82%,
+    color-mix(in srgb, var(--bomaos-color-primary) 65%, #ffffff) 18%,
+    #ffb1b1 50%,
+    color-mix(in srgb, var(--bomaos-color-primary) 65%, #ffffff) 82%,
     transparent 100%
   );
-  filter: drop-shadow(0 0 7px rgba(64, 158, 255, 0.45));
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bomaos-color-primary) 45%, transparent));
 
   /* 切换轮播时沿光带从上到下扫过一道高光 */
   &::after {
@@ -508,5 +609,79 @@ html.van-theme-dark .text-body {
     transition: none;
   }
 }
+
+
+/* 首页轮播图新布局：slide（标准轮播）/ card（居中卡片轮播） */
+.carousel-layout {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--bomaos-pc-card-radius-lg, 18px);
+
+  .n-carousel {
+    width: 100%;
+    height: 100%;
+  }
+
+  .n-carousel__slides {
+    height: 100%;
+  }
+}
+
+.carousel-layout__item {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--bomaos-pc-card-radius-lg, 18px);
+}
+
+.carousel-layout__link {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--bomaos-color-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.carousel-layout__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.carousel-card--card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.carousel-dots-container--layout {
+  width: 100%;
+  bottom: 14px;
+  left: 0;
+  justify-content: center;
+  pointer-events: none;
+
+  .n-carousel__dots {
+    pointer-events: auto;
+
+    .n-carousel__dot {
+      background-color: rgba(255, 255, 255, 0.45);
+
+      .n-carousel__dot--active,
+      &.n-carousel__dot--active {
+        background-color: #fff !important;
+      }
+    }
+  }
+}
+
 
 </style>

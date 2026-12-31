@@ -17,6 +17,10 @@ const themeConfig = computed(() => ({
   algorithm: isDark.value ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
   token: {
     colorPrimary: primaryColor.value,
+    borderRadius: 10,
+    borderRadiusLG: 14,
+    borderRadiusSM: 8,
+    controlHeight: 38,
     ...(isDark.value
       ? {
           colorBgBase: '#1e1f22',
@@ -30,7 +34,15 @@ const themeConfig = computed(() => ({
           colorTextTertiary: '#808080',
           colorFillAlter: '#313335'
         }
-      : {})
+      : {
+          colorBgContainer: '#ffffff',
+          colorBorder: '#e5e7eb',
+          colorBorderSecondary: '#eef1f5',
+          colorText: '#1f2937',
+          colorTextSecondary: '#6b7280',
+          colorTextTertiary: '#98a2b3',
+          colorFillAlter: '#f7f8fa'
+        })
   }
 }));
 
@@ -81,10 +93,16 @@ const themeOverrides = computed(() => {
         textColor2: '#a9b7c6',
         textColor3: '#808080',
         placeholderColor: '#6e7681',
-        borderRadius: '5px'
+        borderRadius: '12px'
       },
       Button: {
-        textColor: primary
+        textColor: primary,
+        borderRadiusSmall: '8px',
+        borderRadiusMedium: '10px',
+        borderRadiusLarge: '12px'
+      },
+      Input: {
+        borderRadius: '12px'
       },
       Select: {
         peers: {
@@ -94,7 +112,10 @@ const themeOverrides = computed(() => {
         }
       },
       Tag: {
-        borderRadius: '5px'
+        borderRadius: '999px'
+      },
+      Card: {
+        borderRadius: '16px'
       }
     };
   }
@@ -103,10 +124,21 @@ const themeOverrides = computed(() => {
       primaryColor: primary,
       primaryColorHover: mixHexColor(primary, '#ffffff', 0.12),
       primaryColorPressed: mixHexColor(primary, '#000000', 0.1),
-      borderRadius: '5px'
+      borderRadius: '12px',
+      borderColor: 'rgba(15, 23, 42, 0.09)',
+      dividerColor: 'rgba(15, 23, 42, 0.07)',
+      cardColor: '#ffffff',
+      modalColor: '#ffffff',
+      popoverColor: '#ffffff'
     },
     Button: {
-      textColor: primary
+      textColor: primary,
+      borderRadiusSmall: '8px',
+      borderRadiusMedium: '10px',
+      borderRadiusLarge: '12px'
+    },
+    Input: {
+      borderRadius: '12px'
     },
     Select: {
       peers: {
@@ -116,7 +148,10 @@ const themeOverrides = computed(() => {
       }
     },
     Tag: {
-      borderRadius: '5px'
+      borderRadius: '999px'
+    },
+    Card: {
+      borderRadius: '16px'
     }
   };
 });

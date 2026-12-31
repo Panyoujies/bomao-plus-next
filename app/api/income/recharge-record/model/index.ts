@@ -22,6 +22,9 @@ export interface RechargeRecord {
   // 支付类型
   paymentType?: string;
 
+  // 支付渠道配置名称
+  paymentName?: string;
+
   // 支付时间
   paymentTime?: string;
 
@@ -71,6 +74,9 @@ export interface RechargeRecordParam extends PageParam {
   // 支付类型
   paymentType?: string;
 
+  // 支付渠道配置名称
+  paymentName?: string;
+
   // 会员ID
   memberId?: number;
 
@@ -87,6 +93,8 @@ export interface PaymentResult {
   totalAmount?: number;
 
   paymentType?: string;
+
+  paymentName?: string;
 
   paymentMsg?: string;
 

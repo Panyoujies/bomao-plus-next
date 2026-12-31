@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PaymentResult } from '~/api/income/orders/model';
-import { formatAmount, getNameAndColor } from '~/utils/common-util';
+import { formatAmount, getNameAndColor, getPaymentName } from '~/utils/common-util';
 import type { AgentPackage } from '~/api/marketing/agent-package/model';
 import { checkOrder } from '~/api/income/orders';
 import { showNotify } from 'vant';
@@ -31,7 +31,7 @@ const payMeta = computed(() => {
   const type = String(props.paymentResult?.paymentType || '');
   const meta = type ? getNameAndColor(type) : undefined;
   return {
-    name: meta?.name || type || '在线支付',
+    name: getPaymentName(type, props.paymentResult?.paymentName, '在线支付'),
     color: meta?.color || 'var(--bomaos-color-primary)',
     icon: meta?.icon || ''
   };

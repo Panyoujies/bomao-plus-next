@@ -3,7 +3,7 @@ import {showLoadingToast, closeToast, showNotify} from "vant";
 import type {OrdersDto} from "~/api/income/orders/model";
 import {remindOrder} from "~/api/income/orders";
 import {useSettingStore} from "~/store/useSettingStore";
-import {formatAmount, getNameAndColor, getShippingTypeName} from "~/utils/common-util";
+import {formatAmount, getNameAndColor, getPaymentName, getShippingTypeName} from "~/utils/common-util";
 import {formatOrderCountdown, getOrderPaymentDeadline} from "~/utils/order-payment";
 
 const emit = defineEmits<{
@@ -78,7 +78,9 @@ const paymentInfo = computed(() =>
     getNameAndColor(props.data?.paymentType as string)
 );
 const paymentName = computed(() =>
-    isUnpaid.value ? '未支付' : (paymentInfo.value?.name || props.data?.paymentType || '在线支付')
+    isUnpaid.value
+        ? '未支付'
+        : getPaymentName(props.data?.paymentType, props.data?.paymentName, '在线支付')
 );
 const shippingName = computed(() => getShippingTypeName(props.data?.shippingType));
 

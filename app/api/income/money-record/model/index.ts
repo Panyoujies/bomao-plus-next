@@ -27,6 +27,9 @@ export interface MoneyRecord {
 
   paymentType?: string;
 
+  // 支付渠道配置名称
+  paymentName?: string;
+
   // 租户id")
   tenantId?: number;
 

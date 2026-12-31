@@ -49,7 +49,7 @@ const themeConfig = computed(() => ({
 const contentRef = ref<LayoutInst | null>(null);
 const route = useRoute();
 const router = useRouter();
-const TABBAR_HEIGHT = 70;
+const TABBAR_HEIGHT = 79;
 const MOBILE_HEADER_HEIGHT = 56;
 const HOME_HEADER_HEIGHT = 200;
 const HOME_HEADER_COLLAPSE_DISTANCE = HOME_HEADER_HEIGHT - 55;
@@ -896,16 +896,14 @@ const handleClick = () => {
   z-index: 70;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   box-sizing: border-box;
-  overflow: hidden;
-  border-top: 1px solid color-mix(in srgb, var(--bomaos-text-color) 9%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bomaos-background-color) 82%, transparent) 0%,
-    color-mix(in srgb, var(--bomaos-background-color) 70%, transparent) 100%
-  );
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  overflow: visible;
+  padding: 0 15px calc(15px + env(safe-area-inset-bottom, 0px));
+  border-top: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   transform: translate3d(0, 0, 0);
   transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;

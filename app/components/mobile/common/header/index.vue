@@ -81,7 +81,7 @@ const isUserOverlay = computed(
     right: 0;
     left: 0;
     z-index: 0;
-    height: var(--mobile-home-header-height, 200px);
+    height: var(--mobile-home-header-height, 240px);
     overflow: hidden;
     transform:
       translate3d(0, calc(var(--mobile-header-collapse, 0px) * -0.86), 0)
@@ -204,7 +204,7 @@ const isUserOverlay = computed(
 
   &.is-home-carousel {
     height: calc(
-      var(--mobile-home-header-height, 200px) - var(--mobile-header-collapse, 0px)
+      var(--mobile-home-header-height, 240px) - var(--mobile-header-collapse, 0px)
     );
     border-radius:
       0

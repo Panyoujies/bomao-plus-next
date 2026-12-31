@@ -27,7 +27,7 @@
       </template>
       <template v-else-if="column.key === 'paymentType'">
         <span :style="{ color: getNameAndColor(record.paymentType)?.color }">
-          {{ getNameAndColor(record.paymentType)?.name }}
+          {{ getPaymentName(record.paymentType, record.paymentName) }}
         </span>
       </template>
       <template v-else-if="column.key === 'status'">
@@ -57,7 +57,7 @@ import dayjs from "dayjs";
 import {message} from "ant-design-vue";
 import type {RechargeRecord, RechargeRecordParam} from "@/api/income/recharge-record/model";
 import {pageRechargeRecords} from "@/api/income/recharge-record";
-import {getNameAndColor} from "~/utils/common-util";
+import {getNameAndColor, getPaymentName} from "~/utils/common-util";
 
 /**
  * 表格列配置

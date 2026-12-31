@@ -9,7 +9,7 @@ import type { PaymentResult } from '~/api/income/orders/model';
 import { useMemberStore } from '~/store/useMemberStore';
 import { useBalanceRechargePrompt } from '~/composables/useBalanceRechargePrompt';
 import { isInsufficientBalanceError } from '~/utils/balance-payment';
-import { formatAmount, getNameAndColor } from '~/utils/common-util';
+import { formatAmount, getNameAndColor, getPaymentName } from '~/utils/common-util';
 
 const memberStore = useMemberStore();
 const { $isMobile, $isDesktop, $isTablet } = useNuxtApp();
@@ -101,7 +101,7 @@ const getPaymentMeta = (item: PayConfig) => {
   const driver = String(item.driver || '');
   const meta = driver ? getNameAndColor(driver) : undefined;
   return {
-    name: meta?.name || item.name || '支付方式',
+    name: getPaymentName(driver, item.name, '支付方式'),
     color: meta?.color || 'var(--bomaos-color-primary)',
     icon: meta?.icon || ''
   };
@@ -187,8 +187,12 @@ const onSubmit = () => {
         default:
           showNotify({ type: 'success', message: '订单创建完成、正在前往支付' });
           setTimeout(() => {
+            const selected = paymentList.value.find((item) => String(item.driver ?? '') === String(d.paymentType ?? ''));
             showSubmitDialog.value = true;
-            paymentResult.value = d;
+            paymentResult.value = {
+              ...d,
+              paymentName: d.paymentName || selected?.name || undefined
+            };
           }, 1000);
           break;
       }
@@ -319,7 +323,7 @@ const onOpenConfirm = () => {
                 />
               </span>
               <span class="payment-info">
-                <span class="payment-name">{{ item.name || getPaymentMeta(item).name }}</span>
+                <span class="payment-name">{{ getPaymentMeta(item).name }}</span>
                 <span v-if="item.driver === 'balance'" class="payment-balance">
                   余额 {{ formatCompactAmount(memberStore.info?.balance) }}
                 </span>

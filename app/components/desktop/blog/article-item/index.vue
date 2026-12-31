@@ -11,8 +11,7 @@ const props = defineProps<{
 
 <template>
   <nuxt-link
-      class="van-cell clickable"
-      :style="{padding: '20px'}"
+      class="van-cell clickable blog-article-row"
       :to="'/post/' + article?.id"
   >
     <div style="margin-right: 15px; display: inherit;">
@@ -21,7 +20,7 @@ const props = defineProps<{
           :height="80"
           round
           fit="cover"
-          style="border-radius: 5px; background-color: var(--bomaos-color-3); display: block;"
+          style="border-radius: 12px; background-color: var(--bomaos-color-3); display: block;"
           :src="article?.cover as string"
           :lazy-load="true"
       >
@@ -32,7 +31,7 @@ const props = defineProps<{
     </div>
     <div class="van-cell__title">
       <div class="title">
-            <span :style="{ fontSize: '18px'}">
+            <span class="article-item-title">
               <n-ellipsis :line-clamp="2" :tooltip="false">
                 {{ article.title }}
               </n-ellipsis>
@@ -63,20 +62,33 @@ const props = defineProps<{
   display: flex;
   box-sizing: border-box;
   width: 100%;
-  padding: 20px;
+  padding: 18px 20px;
   overflow: hidden;
-  color: var(--bomaos-background);
+  color: var(--bomaos-text-color);
   font-size: 14px;
   line-height: 24px;
-  border-bottom: var(--bomaos-border-color);
+  border-bottom: 1px solid color-mix(in srgb, var(--bomaos-text-color) 7%, transparent);
+  transition: background-color 0.18s ease;
 
   &:nth-last-child(1) {
     border-bottom: 0 solid transparent;
   }
 
   &:hover {
-    background-color: var(--bomaos-gray-1);
+    background-color: var(--bomaos-hover-color);
+
+    .article-item-title {
+      color: var(--bomaos-color-primary);
+    }
   }
+}
+
+.article-item-title {
+  color: var(--bomaos-color-dark);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  transition: color 0.18s ease;
 }
 
 .van-cell--clickable {
@@ -103,7 +115,7 @@ const props = defineProps<{
 
 .van-cell__label {
   margin-top: 0;
-  color: var(--bomaos-gray-7);
+  color: var(--bomaos-text-color-2);
   font-size: 12px;
   line-height: 18px;
 }
@@ -111,7 +123,7 @@ const props = defineProps<{
 .van-cell__value {
   position: relative;
   overflow: hidden;
-  color: var(--bomaos-gray-7);
+  color: var(--bomaos-text-color-2);
   text-align: right;
   vertical-align: middle;
   word-wrap: break-word;
@@ -137,9 +149,8 @@ const props = defineProps<{
   color: var(--bomaos-gray-6);
 }
 
-/* 深色主题下正文使用浅色文字（浅色主题仍用原来的黑色） */
 html.van-theme-dark .van-cell {
-  color: var(--bomaos-gray-8);
+  color: var(--bomaos-text-color);
 }
 
 </style>

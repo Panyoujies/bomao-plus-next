@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type {PaymentResult} from "~/api/income/orders/model";
 import {useMemberStore} from "~/store/useMemberStore";
-import {formatAmount, getNameAndColor} from "~/utils/common-util";
+import {formatAmount, getNameAndColor, getPaymentName} from "~/utils/common-util";
 import {checkRecharge} from "~/api/income/recharge-record";
 import {showNotify} from "vant";
 
@@ -19,9 +19,14 @@ const emit = defineEmits<{
 }>();
 
 const isAlipay = computed(() => props.paymentResult?.paymentType === 'alipay');
-const methodInfo = computed(() =>
-    getNameAndColor(props.paymentResult?.paymentType as string)
-);
+const methodInfo = computed(() => {
+  const meta = getNameAndColor(props.paymentResult?.paymentType as string);
+  return {
+    name: getPaymentName(props.paymentResult?.paymentType, props.paymentResult?.paymentName, '-'),
+    color: meta?.color || '',
+    icon: meta?.icon || ''
+  };
+});
 const totalAmountText = computed(() =>
     formatAmount(props.paymentResult?.totalAmount as any)
 );

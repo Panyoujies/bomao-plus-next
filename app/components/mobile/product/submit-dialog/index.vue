@@ -2,7 +2,7 @@
 import type {PaymentResult} from "~/api/income/orders/model";
 import type {Product} from "~/api/product/product/model";
 import type {ProductSku} from "~/api/product/sku/model";
-import {getNameAndColor} from "~/utils/common-util";
+import {getNameAndColor, getPaymentName} from "~/utils/common-util";
 import {checkOrder} from "~/api/income/orders";
 
 const emit = defineEmits<{
@@ -17,6 +17,10 @@ const props = defineProps<{
   product: Product;
   category?: ProductSku | null;
 }>();
+
+const paymentName = computed(() =>
+    getPaymentName(props.paymentResult?.paymentType, props.paymentResult?.paymentName, '')
+);
 
 /* 更新visible */
 const updateVisible = (value: boolean) => {
@@ -107,7 +111,7 @@ onUnmounted(() => {
           <div class="text-slate-400" style="font-size: 15px">
             请使用
             <span :style="{ color: getNameAndColor(paymentResult?.paymentType as string).color }">
-            {{ getNameAndColor(paymentResult?.paymentType as string).name }}
+            {{ paymentName }}
           </span>
             扫码支付
           </div>
@@ -133,7 +137,7 @@ onUnmounted(() => {
         <div class="weui-form-preview__items">
           <label class="weui-form-preview__labels">支付方式</label>
           <span class="weui-form-preview__values" :style="{color: getNameAndColor(paymentResult.paymentType as string)?.color}">
-            {{ getNameAndColor(paymentResult.paymentType as string)?.name }}
+            {{ paymentName }}
           </span>
         </div>
         <div class="weui-form-preview__items">

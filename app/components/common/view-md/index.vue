@@ -2,6 +2,7 @@
 import MarkdownIt from 'markdown-it';
 import mdKatex from '@traptitech/markdown-it-katex';
 import mila from 'markdown-it-link-attributes';
+import sanitizeHtml from 'sanitize-html';
 import hljs from 'highlight.js';
 import '~/assets/lib/style.less';
 import 'katex/dist/katex.min.css';
@@ -22,7 +23,7 @@ const props = withDefaults(defineProps<{
 const textRef = ref<HTMLElement | null>(null);
 
 const mdi = new MarkdownIt({
-  html: false,
+  html: true,
   linkify: true,
   highlight(code, language) {
     const validLang = !!(language && hljs.getLanguage(language))
@@ -37,8 +38,7 @@ const mdi = new MarkdownIt({
 /**
  * 后台 Markdown 的“文字颜色”工具会写入：
  * <span style="color:#ff0000">文字</span>
- * 这里只识别这一种安全写法，html:false 下也能渲染颜色，
- * 其他原始 HTML 仍然按普通文本转义。
+ * 单独识别这一写法，保证颜色文本在 Markdown 源码中也能稳定渲染。
  */
 const colorSpanOpen = /^<span\s+style="color:\s*(#[0-9a-fA-F]{3,8})\s*;?\s*"\s*>/;
 const colorSpanClose = /^<\/span>/;
@@ -74,8 +74,7 @@ mdi.use(mila as any, { attrs: { target: '_blank', rel: 'noopener' } })
 mdi.use(mdKatex, { blockClass: 'katexmath-block rounded-md p-[10px]', errorColor: ' #cc0000' })
 
 /**
- * 编辑器插入视频时使用 ![video](url) 图片语法，这里按视频渲染，
- * 避免开启 Markdown 原始 HTML 带来的 XSS 风险。
+ * 编辑器插入视频时使用 ![video](url) 图片语法，这里按视频渲染。
  */
 function isVideoSource(src?: string | null, alt?: string | null) {
   const altText = String(alt ?? '').trim().toLowerCase();
@@ -102,8 +101,73 @@ mdi.renderer.rules.image = (tokens, idx, options, env, self) => {
   return self.renderToken(tokens, idx, options);
 };
 
+const safeStyleValue = [/^(?!.*(?:url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:))[^<>{}]*$/i];
+const allowedStyleProperties = [
+  'color', 'background', 'background-color', 'background-image',
+  'font', 'font-family', 'font-size', 'font-style', 'font-weight',
+  'line-height', 'letter-spacing', 'text-align', 'text-decoration',
+  'text-indent', 'text-transform', 'vertical-align', 'white-space',
+  'word-break', 'word-wrap', 'overflow-wrap', 'display', 'position',
+  'top', 'right', 'bottom', 'left', 'z-index', 'width', 'min-width',
+  'max-width', 'height', 'min-height', 'max-height', 'margin',
+  'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+  'padding', 'padding-top', 'padding-right', 'padding-bottom',
+  'padding-left', 'border', 'border-top', 'border-right', 'border-bottom',
+  'border-left', 'border-color', 'border-style', 'border-width',
+  'border-radius', 'border-bottom-width', 'border-collapse', 'box-shadow',
+  'box-sizing', 'float', 'clear', 'list-style', 'list-style-type',
+  'opacity', 'overflow', 'overflow-x', 'overflow-y', 'object-fit',
+  'flex', 'flex-direction', 'align-items', 'justify-content', 'gap',
+  'grid-template-columns', 'transform', 'transition'
+];
+type SanitizeOptions = NonNullable<Parameters<typeof sanitizeHtml>[1]>;
+const sanitizeOptions: SanitizeOptions = {
+  allowedTags: [
+    ...sanitizeHtml.defaults.allowedTags,
+    'img', 'video', 'source', 'audio', 'track', 'iframe',
+    'details', 'summary', 'del', 'ins', 'figure', 'figcaption'
+  ],
+  allowedAttributes: {
+    '*': ['class', 'id', 'style', 'title', 'dir', 'lang', 'align', 'role'],
+    a: ['href', 'name', 'target', 'rel', 'title'],
+    img: ['src', 'srcset', 'alt', 'title', 'width', 'height', 'loading', 'decoding'],
+    video: ['src', 'poster', 'controls', 'playsinline', 'preload', 'autoplay', 'loop', 'muted', 'width', 'height'],
+    audio: ['src', 'controls', 'preload', 'autoplay', 'loop', 'muted'],
+    source: ['src', 'srcset', 'type', 'media'],
+    track: ['src', 'kind', 'srclang', 'label', 'default'],
+    iframe: ['src', 'width', 'height', 'frameborder', 'allow', 'allowfullscreen', 'loading', 'referrerpolicy', 'title'],
+    td: ['colspan', 'rowspan', 'align', 'valign'],
+    th: ['colspan', 'rowspan', 'align', 'valign'],
+    table: ['border', 'cellpadding', 'cellspacing', 'width'],
+    ol: ['start', 'type', 'reversed'],
+    li: ['value'],
+    input: ['type', 'checked', 'disabled']
+  },
+  allowedSchemes: ['http', 'https', 'mailto', 'tel', 'data'],
+  allowedSchemesByTag: {
+    a: ['http', 'https', 'mailto', 'tel'],
+    img: ['http', 'https', 'data'],
+    video: ['http', 'https'],
+    audio: ['http', 'https'],
+    source: ['http', 'https'],
+    iframe: ['http', 'https']
+  },
+  allowedStyles: {
+    '*': Object.fromEntries(allowedStyleProperties.map((name) => [name, safeStyleValue]))
+  },
+  transformTags: {
+    a: (tagName, attribs) => {
+      if (attribs.href && /^https?:/i.test(attribs.href)) {
+        attribs.target = '_blank';
+        attribs.rel = 'noopener noreferrer';
+      }
+      return { tagName, attribs };
+    }
+  }
+};
+
 const text = computed(() => {
-  const html = mdi.render(props.content ?? '');
+  const html = sanitizeHtml(mdi.render(props.content ?? ''), sanitizeOptions);
   if (!props.demoteH1) {
     return html;
   }

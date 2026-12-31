@@ -28,6 +28,9 @@ export interface AgentOrders {
   // 支付方式
   paymentType?: string;
 
+  // 支付渠道配置名称
+  paymentName?: string;
+
   // 支付时间
   paymentTime?: string;
 
@@ -68,6 +71,9 @@ export interface AgentOrdersParam extends PageParam {
 
   // 支付方式
   paymentType?: string;
+
+  // 支付渠道配置名称
+  paymentName?: string;
 
   // 支付时间
   paymentTime?: string;

@@ -453,10 +453,46 @@ dd, dl, h1, h3, h4, p, ul {
 
 /* 在 desktop 中使用 */
 @media (min-width: 769px) {
+  :root {
+    --bomaos-pc-card-radius: 16px;
+    --bomaos-pc-card-radius-lg: 18px;
+    --bomaos-pc-card-border: var(--bomaos-border-color);
+    --bomaos-pc-card-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    --bomaos-pc-card-shadow-hover: 0 12px 28px -16px rgba(15, 23, 42, 0.2);
+    --bomaos-pc-price-color: var(--bomaos-danger);
+  }
+
+  html.van-theme-dark {
+    --bomaos-pc-card-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    --bomaos-pc-card-shadow-hover: 0 12px 28px -16px rgba(0, 0, 0, 0.55);
+  }
+
   /* 桌面端特定样式 */
   html, body {
     background-color: var(--bomaos-back);
     line-height: 1.15;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--bomaos-color-primary) 20%, transparent);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bomaos-text-color) 18%, transparent);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--bomaos-text-color) 30%, transparent);
   }
 
   a {
@@ -465,11 +501,40 @@ dd, dl, h1, h3, h4, p, ul {
 
   .container {
     margin: 0 auto;
-    width: var(--bomaos-pc-container-width, 1000px) !important;
+    width: var(--bomaos-pc-container-width, 1100px) !important;
   }
 
-  .n-card {
-    border-radius: 5px;
+  /* PC 端统一卡片风格：圆角、浅描边、柔和阴影，与个人中心保持一致 */
+  .container .n-card {
+    overflow: hidden;
+    border: var(--bomaos-pc-card-border);
+    border-radius: var(--bomaos-pc-card-radius);
+    box-shadow: var(--bomaos-pc-card-shadow);
+    transition: box-shadow 0.22s ease, border-color 0.22s ease;
+  }
+
+  .container .n-card .n-card-header__main {
+    font-weight: 600;
+    letter-spacing: 0.1px;
+  }
+
+  .container .n-card .n-divider:not(.n-divider--vertical) .n-divider__line {
+    background-color: color-mix(in srgb, var(--bomaos-text-color) 8%, transparent);
+  }
+
+  .container .n-button {
+    font-weight: 500;
+  }
+
+  .container .n-input,
+  .container .n-base-selection {
+    border-radius: 12px;
+  }
+
+  .container .ant-input,
+  .container .ant-input-affix-wrapper,
+  .container .ant-btn {
+    border-radius: 10px;
   }
 
   .n-input__prefix {
@@ -615,17 +680,7 @@ html[data-skin]:not([data-skin="default"]) {
   .download-option,
   .download-step,
   .download-faq__item,
-  .support-card,
-  .m-card,
-  .m-stat-row,
-  .m-menu,
-  .m-order-card,
-  .m-message-card,
-  .m-record-card,
-  .m-plan-card,
-  .m-member-plans-card,
-  .m-spread-ticket,
-  .m-console-menu {
+  .support-card {
     background-color: var(--skin-surface) !important;
     box-shadow: var(--skin-shadow);
     -webkit-backdrop-filter: blur(var(--skin-blur)) saturate(1.06);
@@ -690,11 +745,7 @@ html[data-skin]:not([data-skin="default"]) {
   .bomaos-header,
   .bomaos-nav,
   .n-layout-header,
-  .n-layout-footer,
-  .bomaos-tabbar,
-  .m-nav,
-  .m-actionbar,
-  .m-sheet {
+  .bomaos-tabbar {
     background-color: var(--skin-surface-strong) !important;
     border-color: var(--skin-border) !important;
     -webkit-backdrop-filter: blur(var(--skin-blur)) saturate(1.06);

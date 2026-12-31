@@ -30,7 +30,7 @@
         </a-tooltip>
       </template>
       <template v-else-if="column.key === 'paymentType'">
-        <span :style="{ color: getNameAndColor(record.paymentType)?.color}">{{ getNameAndColor(record.paymentType)?.name }}</span>
+        <span :style="{ color: getNameAndColor(record.paymentType)?.color}">{{ getPaymentName(record.paymentType, record.paymentName) }}</span>
       </template>
     </template>
   </a-table>
@@ -48,6 +48,7 @@ import dayjs from "dayjs";
 import {message} from "ant-design-vue";
 import type {MoneyRecord, MoneyRecordParam} from "@/api/income/money-record/model";
 import {pageMoneyRecords} from "~/api/income/money-record";
+import {getNameAndColor, getPaymentName} from "~/utils/common-util";
 
 /**
  * 表格列配置
